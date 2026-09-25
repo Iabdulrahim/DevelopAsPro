@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/*
+ * CamelCode design tokens — extracted from "New - Brand Guideline CamelCode"
+ * (Brand Book 2025 §2 Colors, §3 Typography). Do not add colours outside this list.
+ */
+@theme {
+  /* Primary */
+  --color-navy: #0e1f39;
+  --color-orange: #fcad0f;
+  /* Neutrals (large backgrounds, secondary elements) */
+  --color-sage: #d0dbd3;
+  --color-cream: #fcf5f0;
+  /* Secondary accents (10–30% of a design) */
+  --color-orange-deep: #f39b22;
+  --color-blue: #295aa6;
+  --color-purple: #91278e;
+  --color-green: #8dc63f;
+  --color-lime: #a3e349;
+
+  /* Derived tints used for subtle surfaces/lines (same hues, lower opacity) */
+  --color-navy-soft: rgb(14 31 57 / 0.72);
+  --color-navy-muted: rgb(14 31 57 / 0.7);
+  --color-line: rgb(14 31 57 / 0.12);
+  --color-sage-soft: rgb(208 219 211 / 0.45);
+  --color-orange-soft: rgb(252 173 15 / 0.16);
+  --color-purple-soft: rgb(145 39 142 / 0.1);
+  --color-green-soft: rgb(141 198 63 / 0.18);
+  --color-danger: #b42318;
+
+  --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: var(--font-montserrat-arabic), var(--font-roboto), sans-serif;
+  --font-display: var(--font-baloo), var(--font-roboto), sans-serif;
+
+  --radius-card: 0.625rem;
+  --radius-control: 0.5rem;
+
+  --shadow-card: 0 1px 2px rgb(14 31 57 / 0.06), 0 4px 16px rgb(14 31 57 / 0.05);
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  background: var(--color-cream);
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-navy);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible, brand-coloured focus ring for keyboard users */
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: rgb(252 173 15 / 0.45);
+  color: var(--color-navy);
+}
+
+/* Brand gradients (Brand Book §2.2 — approved gradients) */
+.bg-gradient-navy {
+  background-image: linear-gradient(135deg, #0e1f39 0%, #1b3a6b 55%, #295aa6 100%);
+}
+.bg-gradient-orange {
+  background-image: linear-gradient(135deg, #f39b22 0%, #fcad0f 100%);
+}
+
+.font-arabic {
+  font-family: var(--font-arabic);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

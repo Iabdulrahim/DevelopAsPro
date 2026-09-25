@@ -1,0 +1,83 @@
+@AGENTS.md
+
+# CLAUDE.md — QIIB AI Banking Challenge Companion
+
+Permanent implementation instructions for this repository. Read this file, `PROJECT_PLAN.md`
+and `PROGRESS.md` before making changes.
+
+## What this app is
+
+A course companion for the CamelCode × QIIB Coding Club **Advanced Level** (4 sessions).
+It guides each student from a banking problem to a deployed full-stack project and a final
+presentation. It does **not** replace ChatGPT or Codex: it asks simple questions, stores the
+student's decisions, generates structured prompts, and turns saved data into the next prompt,
+a final `.pptx` presentation, and a submission.
+
+## Brand & UI rules (CamelCode)
+
+- **Read the brand sources before any UI work.** The source of truth is
+  `New - Brand Guideline CamelCode/` (brand book PDF, `colors/`, `fonts/`, `logo & icons/`,
+  mascots, and the lesson PPT template). The extracted design tokens live in
+  `app/globals.css` (`@theme`) and `lib/presentation/theme.ts` — use those, never new hex values.
+- Palette: navy `#0E1F39` (text/primary shapes), orange `#FCAD0F` / deep orange `#F39B22`
+  (primary accent), neutrals sage `#D0DBD3` and cream `#FCF5F0` (large backgrounds),
+  secondary accents purple `#91278E`, green `#8DC63F`, lime `#A3E349`, blue `#295AA6`
+  (10–30% of a design only). Approved gradients: `#F39B22 → #FCAD0F` and `#0E1F39 → #295AA6`.
+- Fonts: **Roboto** (official English), **Montserrat-Arabic** (official Arabic),
+  **Baloo Bhaijaan 2** only for playful display numerals. Font files are in `app/fonts/`.
+- Logos: use the files in `public/brand/` exactly as supplied. Never recolour, stretch, add
+  shadows/effects, rearrange icon/wordmark, or go below 60px wide. Keep clear space around them.
+  Do not invent QIIB or CamelCode logos.
+- Text on orange must be navy (contrast). Do not communicate status by colour alone —
+  always pair with text and/or an icon.
+- Prompt cards (`components/PromptCard.tsx`) must stay visually distinct from info cards.
+
+## Engineering rules
+
+- Keep it simple: one Next.js (App Router, TypeScript) app, Tailwind CSS v4, Neon PostgreSQL via
+  the `postgres` package with plain SQL. **No** Prisma, Supabase, Redis, ORMs, state libraries,
+  microservices or separate backends.
+- Do not introduce new dependencies without a clear need. Current runtime deps:
+  `next`, `react`, `react-dom`, `postgres`, `pptxgenjs`, `qrcode`. (`@neon/config` and `@neon/env`
+  are used only by `neon.ts`, the Neon CLI policy file — not by the app.)
+- Neon: this directory is linked to Neon project `plain-star-18785774`, branch `production`
+  (`.neon`, git-ignored). `neon env pull` / `neon deploy` refresh `.env.local` with `DATABASE_URL`.
+- Database access is server-only (`lib/db.ts` imports `server-only`). Never import DB, auth or
+  password code into client components. Never ship passwords or secrets to the client.
+- Every server action / route handler must call `requireUser()` / `getCurrentUser()` and scope
+  every query by the signed-in `user_id`. A student must never see another student's data.
+- **Prompt templates live only in `lib/prompts/`** (one module per session). UI components call
+  generator functions; they never contain prompt text.
+- Course structure (sessions, steps, fields, validation) lives only in `lib/course.ts`.
+  Locking/progress logic lives only in `lib/progress.ts`. Do not scatter lock checks in components.
+- Presentation content/practice/PPTX code lives in `lib/presentation/`.
+- Student data persists in PostgreSQL (`student_projects.project_data` JSONB). `localStorage`
+  may only be used for non-critical UI convenience.
+- Show user-friendly errors; log technical details server-side with `console.error`. Never show
+  raw database errors to students.
+- Reuse components in `components/` when they genuinely simplify; do not abstract one-liners.
+- Do not redesign unrelated parts of the repository or modify the brand folder.
+
+## Course UX rules
+
+- Every step has a clear purpose, a clear action, and a clear saved output.
+- Students must never re-type information already saved; later prompts pull it automatically.
+- Keep student UX guided: explain where to paste each prompt (same ChatGPT chat vs Codex).
+- Completed steps must always be re-openable. Sessions unlock sequentially (configurable in
+  `lib/progress.ts`).
+
+## Process rules
+
+- After every meaningful milestone, update `PROGRESS.md`. Only tick a box when the feature
+  actually works (verified by running it).
+- Keep `PROJECT_PLAN.md` accurate when the architecture changes.
+- Before finishing any task run and fix: `npm run lint`, `npm run typecheck`, `npm run build`.
+
+## Useful commands
+
+```bash
+npm run dev          # local dev server
+npm run db:init      # create/upgrade tables (safe to re-run, never drops data)
+npm run db:seed      # insert/update student accounts from data/students.json (or example)
+npm run lint && npm run typecheck && npm run build
+```
