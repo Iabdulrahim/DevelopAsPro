@@ -4,23 +4,28 @@ import Link from "next/link";
 import { ArrowRightIcon, CheckCircleIcon } from "@/components/icons";
 import { ProgressBar } from "@/components/ProgressBar";
 import { ProjectSummaryCard } from "@/components/ProjectSummaryCard";
+import { Rich } from "@/components/Rich";
 import { SessionCard } from "@/components/SessionCard";
 import { StatusBadge } from "@/components/StatusBadge";
 import { btn } from "@/components/ui";
-import { getSession, SESSIONS, stepHref } from "@/lib/course";
+import { SESSION_NUMBERS, stepHref, stepText } from "@/lib/course";
 import { loadCourseState } from "@/lib/course-state";
+import { getI18n } from "@/lib/i18n/server";
 import { updatedAfterSubmission } from "@/lib/project";
 import { val } from "@/lib/project-data";
 
-export const metadata: Metadata = { title: "Dashboard" };
-
-const FLOW = ["Think", "Define", "Ask AI", "Decide", "Build", "Test", "Improve", "Present"];
+export async function generateMetadata(): Promise<Metadata> {
+  const { m } = await getI18n();
+  return { title: m.meta.dashboard };
+}
 
 export default async function DashboardPage() {
   const { user, project, progress } = await loadCourseState();
+  const { m, locale } = await getI18n();
   const current = progress.currentStep;
   const projectName = val(project.data, "projectName");
   const hasIdea = Boolean(val(project.data, "bankingProblem") || val(project.data, "problemChoice"));
+  const updated = updatedAfterSubmission(project);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
@@ -32,34 +37,43 @@ export default async function DashboardPage() {
           aria-hidden="true"
           width={240}
           height={277}
-          className="pointer-events-none absolute -bottom-16 left-1/2 hidden h-44 w-auto opacity-25 md:block"
+          className="pointer-events-none absolute -bottom-16 start-1/2 hidden h-44 w-auto opacity-25 md:block rtl:-scale-x-100"
         />
         <div className="relative grid items-center gap-6 p-6 sm:p-8 md:grid-cols-[1fr_auto]">
           <div className="min-w-0">
-            <p className="text-sm font-bold uppercase tracking-[0.16em] text-orange">Welcome, {user.displayName}</p>
-            <h1 className="mt-2 text-3xl font-black sm:text-4xl">Your AI Banking Challenge</h1>
-            {projectName && <p className="mt-1 text-lg text-white/85">Project: {projectName}</p>}
-            <ProgressBar percent={progress.percent} tone="dark" className="mt-6 max-w-lg" />
-            <p className="mt-2 text-sm text-white/80">
-              {progress.done} of {progress.total} steps completed · {progress.completedSessions} of 4 sessions complete
+            <p className={`text-sm font-bold text-orange ${locale === "en" ? "uppercase tracking-[0.16em]" : ""}`}>
+              {m.dashboard.welcome(user.displayName)}
             </p>
+            <h1 className="mt-2 text-3xl font-black sm:text-4xl">{m.dashboard.title}</h1>
+            {projectName && (
+              <p className="mt-1 text-lg text-white/85">
+                {m.dashboard.project("")}
+                <bdi>{projectName}</bdi>
+              </p>
+            )}
+            <ProgressBar percent={progress.percent} label={m.dashboard.courseProgress} tone="dark" className="mt-6 max-w-lg" />
+            <p className="mt-2 text-sm text-white/80">{m.dashboard.summary(progress.done, progress.total, progress.completedSessions)}</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {current ? (
                 <>
                   <Link href={stepHref(current)} className={btn.primary}>
-                    {progress.done === 0 ? "Start Session 1" : "Continue where you left off"}
+                    {progress.done === 0 ? m.dashboard.startSession1 : m.dashboard.continue}
                     <ArrowRightIcon className="size-4" />
                   </Link>
                   <p className="text-sm text-white/85">
-                    Next: <strong>Session {current.session}</strong>, Step {current.label} — {current.title}
+                    <Rich text={m.dashboard.next(current.session, current.label, stepText(current, m).title)} />
                   </p>
                 </>
               ) : (
                 <p className="inline-flex flex-wrap items-center gap-2 font-semibold">
                   <CheckCircleIcon className="size-5 text-lime" />
-                  All steps complete
+                  {m.dashboard.allComplete}
                   {project.submittedAt && (
-                    <StatusBadge onDark status={updatedAfterSubmission(project) ? "in-progress" : "completed"} label={updatedAfterSubmission(project) ? "Updated after submission" : "Submitted"} />
+                    <StatusBadge
+                      onDark
+                      status={updated ? "in-progress" : "completed"}
+                      label={updated ? m.status.updatedAfterSubmission : m.status.submitted}
+                    />
                   )}
                 </p>
               )}
@@ -80,17 +94,13 @@ export default async function DashboardPage() {
       {/* Learning flow */}
       <section aria-labelledby="flow-title">
         <h2 id="flow-title" className="sr-only">
-          Learning flow
+          {m.flowLabel}
         </h2>
         <ol className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-          {FLOW.map((f, i) => (
+          {m.flow.map((f, i) => (
             <li key={f} className="flex items-center gap-2">
               <span className="rounded-full border border-line bg-white px-3 py-1 shadow-card">{f}</span>
-              {i < FLOW.length - 1 && (
-                <span aria-hidden="true" className="text-orange-deep">
-                  →
-                </span>
-              )}
+              {i < m.flow.length - 1 && <ArrowRightIcon className="size-4 text-orange-deep" />}
             </li>
           ))}
         </ol>
@@ -99,11 +109,11 @@ export default async function DashboardPage() {
       {/* Sessions */}
       <section aria-labelledby="sessions-title">
         <h2 id="sessions-title" className="mb-4 text-2xl font-bold">
-          Your four sessions
+          {m.dashboard.sessionsTitle}
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {SESSIONS.map((s) => (
-            <SessionCard key={s.number} session={s} progress={progress.sessions[s.number - 1]} />
+          {SESSION_NUMBERS.map((n) => (
+            <SessionCard key={n} number={n} progress={progress.sessions[n - 1]} m={m} />
           ))}
         </div>
       </section>
@@ -112,8 +122,7 @@ export default async function DashboardPage() {
 
       {current && (
         <p className="text-sm text-navy-soft">
-          Current session: <strong>{getSession(current.session)?.title}</strong>. Completed steps can always be reopened from the
-          session pages.
+          <Rich text={m.dashboard.currentSession(m.course.sessions[current.session].title)} />
         </p>
       )}
     </div>

@@ -141,7 +141,17 @@ Slides use the brand font **Roboto**. If a computer doesn't have Roboto installe
 substitutes a similar font; install Roboto from `New - Brand Guideline CamelCode/fonts/english/` on
 the presentation laptop for exact brand typography.
 
-## 6. Checks
+## 6. Languages (English / العربية)
+
+Students switch the whole interface with the **العربية / English** button in the header (also on the
+login page). The choice is stored in a cookie, so it survives refreshes and logout/login. Arabic uses a
+right-to-left layout, Arabic prompts, and generates an Arabic (RTL) PowerPoint. The student's project is
+the same in both languages — their own text is never translated.
+
+To change any wording, edit `messages/en.ts` and `messages/ar.ts` (both must have the same keys —
+`npm run typecheck` reports any missing Arabic text).
+
+## 7. Checks
 
 ```bash
 npm run lint
@@ -149,14 +159,15 @@ npm run typecheck
 npm run build
 ```
 
-## 7. Project structure
+## 8. Project structure
 
 ```
 app/                     routes (login, dashboard, session overview, step pages, /api/presentation)
 components/              UI (AppShell, PromptCard, Checklist, StatusBadge, …) and components/steps/*
 lib/course.ts            sessions, steps, checklists, completion rules
 lib/progress.ts          progress % and locking rules
-lib/prompts/             all prompt templates (session1–4)
+lib/prompts/{en,ar}/     all prompt templates (session1–4) in English and Arabic
+messages/{en,ar}.ts      all interface text in English and Arabic
 lib/presentation/        slide content, practice guide, PPTX generator, brand theme
 lib/auth.ts, lib/db.ts, lib/project.ts   server-only auth and persistence
 scripts/                 schema.sql, db:init, db:seed

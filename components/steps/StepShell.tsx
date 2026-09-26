@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { saveStepAction, type SaveResult } from "@/app/(course)/actions";
+import { formatTime } from "@/lib/i18n/config";
 import type { FieldKey, ProjectData } from "@/lib/project-data";
+import { useI18n } from "../I18nProvider";
 import { AlertIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, SaveIcon } from "../icons";
 import { StatusBadge } from "../StatusBadge";
 import { btn } from "../ui";
@@ -40,6 +42,8 @@ const NO_CONTINUE = new Set(["s4-submit"]);
 
 export function StepShell({ step, savedData, completed, prevHref, nextTitle, extras, rail }: Props) {
   const router = useRouter();
+  const { m, locale } = useI18n();
+  const connectionError = m.shell.connectionProblem;
   const initial = useMemo(() => {
     const v: Record<string, unknown> = {};
     for (const k of step.fields) if (savedData[k] !== undefined) v[k] = savedData[k];
@@ -79,7 +83,7 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
       const sentVersion = version.current;
       setStatus("saving");
       const p = saveStepAction({ stepId: step.id, values: valuesRef.current, complete, confirmed }).catch(
-        (): SaveResult => ({ ok: false, code: "server", error: "Connection problem — your changes were not saved. Try again." }),
+        (): SaveResult => ({ ok: false, code: "server", error: connectionError }),
       );
       inFlight.current = p;
       const res = await p;
@@ -103,7 +107,7 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
       }
       return res;
     },
-    [step.id],
+    [step.id, connectionError],
   );
 
   // Debounced autosave
@@ -172,38 +176,38 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
 
   const statusText =
     status === "saving"
-      ? "Saving…"
+      ? m.shell.saving
       : status === "dirty"
-        ? "Unsaved changes"
+        ? m.shell.unsaved
         : status === "error"
-          ? "Save failed"
+          ? m.shell.failed
           : savedAt
-            ? `All changes saved · ${new Date(savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+            ? m.shell.allSaved(formatTime(savedAt, locale))
             : completed
-              ? "Saved"
+              ? m.shell.saved
               : hasFields
-                ? "Autosave is on"
+                ? m.shell.autosaveOn
                 : "";
 
   return (
     <StepContext.Provider value={ctx}>
       <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-5 sm:px-6">
-        <nav aria-label="Breadcrumb" className="mb-3 text-sm text-navy-soft">
+        <nav aria-label={m.common.breadcrumb} className="mb-3 text-sm text-navy-soft">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
               <Link href="/dashboard" className="hover:text-navy hover:underline">
-                Dashboard
+                {m.common.dashboard}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
             <li>
               <Link href={`/session/${step.session}`} className="hover:text-navy hover:underline">
-                Session {step.session}
+                {m.common.session(step.session)}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
             <li aria-current="page" className="font-semibold text-navy">
-              Step {step.label}
+              {m.common.step(step.label)}
             </li>
           </ol>
         </nav>
@@ -211,12 +215,12 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
         {rail}
 
         <header className="relative mt-4 overflow-hidden rounded-card border border-line bg-white p-5 shadow-card sm:p-6">
-          <div className="pointer-events-none absolute -right-6 -top-4 hidden opacity-90 sm:block" aria-hidden="true">
+          <div className="pointer-events-none absolute -end-6 -top-4 hidden opacity-90 sm:block rtl:-scale-x-100" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/chevron-outline.png" alt="" className="h-28 w-auto" />
           </div>
           <p className="text-sm font-semibold text-navy-soft">
-            Session {step.session} · {step.sessionTitle}
+            {m.common.session(step.session)} · {step.sessionTitle}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <span className="font-display rounded-control bg-navy px-2.5 pt-1 text-xl leading-7 font-extrabold text-orange">
@@ -227,7 +231,7 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
           </div>
           <p className="mt-3 max-w-3xl text-[1.02rem] text-navy-soft">{step.summary}</p>
           <p className="mt-3 inline-flex max-w-full items-start gap-2 rounded-control bg-sage-soft px-3 py-1.5 text-sm">
-            <span className="font-bold">Output of this step:</span>
+            <span className="font-bold">{m.shell.output}</span>
             <span>{step.output}</span>
           </p>
         </header>
@@ -244,10 +248,10 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" className={btn.primary} onClick={() => saveAndContinue(true)} disabled={busy}>
-                Yes, continue
+                {m.shell.confirmYes}
               </button>
               <button type="button" className={btn.ghost} onClick={() => setConfirm(null)}>
-                Not yet — stay here
+                {m.shell.confirmNo}
               </button>
             </div>
           </div>
@@ -260,7 +264,7 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
               {error.message}{" "}
               {error.auth && (
                 <a href="/login?expired=1" className="font-bold underline">
-                  Log in again
+                  {m.shell.loginAgain}
                 </a>
               )}
             </span>
@@ -273,26 +277,26 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
           {prevHref ? (
             <button type="button" onClick={goBack} className={btn.ghost}>
-              <ArrowLeftIcon className="size-4" /> Back
+              <ArrowLeftIcon className="size-4" /> {m.common.back}
             </button>
           ) : (
             <Link href={`/session/${step.session}`} className={btn.ghost}>
-              <ArrowLeftIcon className="size-4" /> Session
+              <ArrowLeftIcon className="size-4" /> {m.common.session(step.session)}
             </Link>
           )}
           <p
-            className={`order-last w-full text-xs sm:order-none sm:ml-2 sm:w-auto sm:flex-1 sm:text-sm ${
+            className={`order-last w-full text-xs sm:order-none sm:ms-2 sm:w-auto sm:flex-1 sm:text-sm ${
               status === "error" ? "font-semibold text-danger" : "text-navy-soft"
             }`}
             aria-live="polite"
           >
-            {status === "saved" && savedAt && <CheckIcon className="mr-1 inline size-4 text-navy" />}
+            {status === "saved" && savedAt && <CheckIcon className="me-1 inline size-4 text-navy" />}
             {statusText}
           </p>
-          <div className="ml-auto flex flex-wrap gap-2">
+          <div className="ms-auto flex flex-wrap gap-2">
             {hasFields && (
               <button type="button" onClick={saveOnly} className={btn.ghost} disabled={status === "saving"}>
-                <SaveIcon className="size-4" /> {status === "error" ? "Retry save" : "Save"}
+                <SaveIcon className="size-4" /> {status === "error" ? m.common.retrySave : m.common.save}
               </button>
             )}
             {!NO_CONTINUE.has(step.id) && (
@@ -301,9 +305,9 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
                 onClick={() => saveAndContinue(false)}
                 className={btn.primary}
                 disabled={busy || status === "saving"}
-                title={nextTitle ? `Next: ${nextTitle}` : undefined}
+                title={nextTitle ? m.shell.next(nextTitle) : undefined}
               >
-                {busy ? "Saving…" : hasFields ? "Save & Continue" : "Continue"}
+                {busy ? m.common.saving : hasFields ? m.common.saveAndContinue : m.common.continue}
                 <ArrowRightIcon className="size-4" />
               </button>
             )}

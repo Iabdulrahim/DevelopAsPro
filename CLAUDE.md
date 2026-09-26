@@ -46,8 +46,9 @@ a final `.pptx` presentation, and a submission.
   password code into client components. Never ship passwords or secrets to the client.
 - Every server action / route handler must call `requireUser()` / `getCurrentUser()` and scope
   every query by the signed-in `user_id`. A student must never see another student's data.
-- **Prompt templates live only in `lib/prompts/`** (one module per session). UI components call
-  generator functions; they never contain prompt text.
+- **Prompt templates live only in `lib/prompts/en/*` and `lib/prompts/ar/*`** (one module per
+  session and language, same purpose and output structure). UI code gets them through
+  `getPrompts(locale)` / `useI18n().prompts`; components never contain prompt text.
 - Course structure (sessions, steps, fields, validation) lives only in `lib/course.ts`.
   Locking/progress logic lives only in `lib/progress.ts`. Do not scatter lock checks in components.
 - Presentation content/practice/PPTX code lives in `lib/presentation/`.
@@ -57,6 +58,23 @@ a final `.pptx` presentation, and a submission.
   raw database errors to students.
 - Reuse components in `components/` when they genuinely simplify; do not abstract one-liners.
 - Do not redesign unrelated parts of the repository or modify the brand folder.
+
+## Bilingual rules (English + Arabic)
+
+- **Every student-facing feature must support both English and Arabic.** Add every new string to
+  BOTH `messages/en.ts` and `messages/ar.ts` (TypeScript enforces identical keys). Never hardcode
+  interface text in components and never write `locale === "ar" ? ... : ...` for text.
+- Server code: `getI18n()` (`lib/i18n/server.ts`). Client code: `useI18n()` -> `{ m, locale, prompts }`.
+- Any new prompt needs an English and an Arabic version with the same structure; if its answer is
+  pasted back, extend `lib/parsers.ts` to accept both languages' headings.
+- The language lives in the `qiib_lang` cookie (never in the database) and never changes student data.
+  Never translate or rewrite student-written text; show it with `dir="auto"` so it keeps its own direction.
+- RTL: use logical utilities only (`ms-/me-/ps-/pe-/start-/end-/text-start/text-end/border-s`),
+  never `ml-/mr-/pl-/pr-/left-/right-/text-left/text-right`. Mirror directional icons with
+  `rtl:-scale-x-100`. Keep code, routes, env names and URLs LTR (`<code>`, `.ltr`, `dir="ltr"`).
+- Arabic uses the official CamelCode Arabic font (Montserrat-Arabic). Never flip the logo.
+- New PPTX elements must use the deck helpers in `lib/presentation/pptx.ts` (`X()` mirroring,
+  `sys()` for system text, `own()` for student text) so Arabic decks stay RTL.
 
 ## Course UX rules
 

@@ -3,7 +3,7 @@
  * Slide content, the practice guide and judge questions are generated in lib/presentation/.
  * This module holds the optional ChatGPT rehearsal prompt.
  */
-import { val, type ProjectData } from "../project-data";
+import { val, type ProjectData } from "@/lib/project-data";
 import { projectContext, tidy } from "./common";
 
 /** S4-A — Optional: rehearse with ChatGPT acting as a competition judge. */

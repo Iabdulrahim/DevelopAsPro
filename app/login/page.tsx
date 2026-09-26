@@ -2,16 +2,20 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { getCurrentUser } from "@/lib/auth";
+import { getI18n } from "@/lib/i18n/server";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Log in" };
-
-const FLOW = ["Think", "Define", "Ask AI", "Decide", "Build", "Test", "Improve", "Present"];
+export async function generateMetadata(): Promise<Metadata> {
+  const { m } = await getI18n();
+  return { title: m.meta.login };
+}
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   await connection();
   const params = await searchParams;
+  const { m, locale } = await getI18n();
   let signedIn = false;
   try {
     signedIn = Boolean(await getCurrentUser());
@@ -23,21 +27,28 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <section className="bg-gradient-navy relative flex flex-col overflow-hidden px-6 py-8 text-white sm:px-10 lg:py-12">
-        <Image src="/brand/logo-full.png" alt="CamelCode" width={1076} height={201} className="h-10 w-auto self-start sm:h-12" priority />
+        <div className="flex items-start justify-between gap-4">
+          <Image src="/brand/logo-full.png" alt="CamelCode" width={1076} height={201} className="h-10 w-auto sm:h-12" priority />
+          <LanguageSwitcher tone="dark" />
+        </div>
         <div className="relative z-10 mt-10 max-w-xl lg:mt-auto">
-          <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange">QIIB Coding Club · Advanced Level</p>
-          <h1 className="mt-3 text-3xl leading-tight font-black sm:text-4xl lg:text-5xl">AI Banking Challenge Companion</h1>
-          <p className="font-arabic mt-3 text-lg text-white/85 sm:text-xl" lang="ar" dir="rtl">
-            نادي الدولي الإسلامي للبرمجة – المستوى المتقدم
-          </p>
-          <p className="mt-5 max-w-md text-white/80">
-            Your guide from a banking problem to a live full-stack app and a final presentation — in four sessions.
-          </p>
-          <ol className="mt-6 flex flex-wrap gap-2" aria-label="Learning flow">
-            {FLOW.map((f, i) => (
+          <p className={`text-sm font-bold text-orange ${locale === "en" ? "uppercase tracking-[0.18em]" : ""}`}>{m.brand.club}</p>
+          <h1 className="mt-3 text-3xl leading-tight font-black sm:text-4xl lg:text-5xl">{m.brand.appName}</h1>
+          {locale === "en" && (
+            <p className="font-arabic mt-3 text-lg text-white/85 sm:text-xl" lang="ar" dir="rtl">
+              {m.brand.clubArabic}
+            </p>
+          )}
+          <p className="mt-5 max-w-md text-white/80">{m.login.tagline}</p>
+          <ol className="mt-6 flex flex-wrap gap-2" aria-label={m.flowLabel}>
+            {m.flow.map((f, i) => (
               <li key={f} className="flex items-center gap-2 text-sm font-semibold">
                 <span className="rounded-full border border-white/25 px-3 py-1">{f}</span>
-                {i < FLOW.length - 1 && <span aria-hidden="true" className="text-orange">›</span>}
+                {i < m.flow.length - 1 && (
+                  <span aria-hidden="true" className="text-orange">
+                    {locale === "ar" ? "‹" : "›"}
+                  </span>
+                )}
               </li>
             ))}
           </ol>
@@ -48,21 +59,19 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           aria-hidden="true"
           width={520}
           height={450}
-          className="pointer-events-none mt-8 h-40 w-auto self-end sm:h-52 lg:absolute lg:right-6 lg:top-24 lg:mt-0 lg:h-60"
+          className="pointer-events-none mt-8 h-40 w-auto self-end sm:h-52 lg:absolute lg:end-6 lg:top-28 lg:mt-0 lg:h-60"
           priority
         />
       </section>
 
       <section className="flex items-center justify-center px-6 py-10 sm:px-10">
         <div className="w-full max-w-sm">
-          <h2 className="text-2xl font-bold">Welcome back</h2>
-          <p className="mt-1 mb-6 text-navy-soft">Log in with the username and password from your instructor.</p>
+          <h2 className="text-2xl font-bold">{m.login.welcomeBack}</h2>
+          <p className="mt-1 mb-6 text-navy-soft">{m.login.intro}</p>
           <div className="rounded-card border border-line bg-white p-5 shadow-card sm:p-6">
             <LoginForm expired={params.expired === "1"} />
           </div>
-          <p className="mt-4 text-sm text-navy-soft">
-            Don&apos;t have an account or forgot your password? Ask your instructor — accounts are provided for the course.
-          </p>
+          <p className="mt-4 text-sm text-navy-soft">{m.login.noAccount}</p>
         </div>
       </section>
     </main>

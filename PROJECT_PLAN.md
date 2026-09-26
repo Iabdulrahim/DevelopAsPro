@@ -112,10 +112,11 @@ app/
   (course)/session/[session]/page.tsx          session overview
   (course)/session/[session]/[step]/page.tsx   step page → step component
   (course)/error.tsx, loading.tsx; app/error.tsx, global-error.tsx, not-found.tsx
+  locale-actions.ts             setLocaleAction (language cookie)
   api/presentation/route.ts     generates & downloads the .pptx
 components/                     AppShell, ProgressBar, SessionCard, StatusBadge, PromptCard,
                                 CopyButton, Checklist, FormField, StepShell (step frame + save bar),
-                                ProjectSummaryCard, Rubric, icons …
+                                ProjectSummaryCard, Rubric, I18nProvider, LanguageSwitcher, Rich, icons …
 components/steps/               one client component per step
 lib/
   db.ts                         postgres client (server-only)
@@ -128,10 +129,12 @@ lib/
   progress.ts                   lock rules, progress %, current step (pure)
   validation.ts                 live-URL validation/normalisation
   parsers.ts                    auto-fill parsers for pasted ChatGPT answers/plans
-  prompts/{common,session1..4}.ts
+  i18n/{config,messages,server}.ts  locale config, message lookup, cookie reader
+  prompts/{en,ar}/{common,session1..4}.ts + prompts/index.ts (getPrompts)
   presentation/{content,practice,pptx,theme}.ts
 scripts/ schema.sql, init-db.ts, seed-students.ts
 data/students.example.json
+messages/{en,ar}.ts             ALL interface text, course content, validation and PPTX labels
 assets/ppt/                     brand images used inside generated slides
 public/brand/                   logos, mascot, chevrons for the web UI
 ```
@@ -204,11 +207,16 @@ student_projects (id serial PK, user_id int UNIQUE → users ON DELETE CASCADE,
 
 ## 10. Prompt-generation architecture (`lib/prompts/`)
 
-- `common.ts` — shared helpers: resolved banking problem, project-context block, feature list,
-  "(not provided yet)" fallbacks.
-- `session1.ts` … `session4.ts` — one pure function per prompt (`promptS1A(data)` …
+- Two parallel template sets: `en/` and `ar/` (natural Arabic, not literal translation) with the
+  same purpose and output structure; `index.ts` exposes `getPrompts(locale)`.
+- `*/common.ts` — shared helpers: resolved banking problem, project-context block, feature list,
+  "(not saved yet)" fallbacks (`MISSING`, used by the prompt card to warn about missing context).
+- `*/session1.ts` … `*/session4.ts` — one pure function per prompt (`promptS1A(data)` …
   `promptS3B(data)`, plus the optional `promptS4A` judge-rehearsal prompt), each receiving
   `ProjectData` and returning the full prompt text exactly following the course templates.
+- Arabic structured prompts (S1-B, S1-D, S2-B) ask for Arabic headings that match the Arabic field
+  labels (e.g. «المشكلة البنكية»); `lib/parsers.ts` reads both languages, and `Method:`/`Route:`
+  stay in English as technical terms.
 - Completion checks are either **blocking** (required fields) or **warnings** (unticked checklist
   items → "Continue anyway?"), so students are never trapped by an unfinished checklist.
 - Functions are pure, so step components call them on the client for live previews (e.g. design
@@ -235,7 +243,38 @@ student_projects (id serial PK, user_id int UNIQUE → users ON DELETE CASCADE,
 - PPT images are read from `assets/ppt/` (included in the serverless bundle through
   `outputFileTracingIncludes`).
 
-## 12. Design-system usage
+### 11b. Bilingual PPTX
+
+- The deck follows the language active when the student presses Generate.
+- System text (slide titles, labels, generated descriptions/demo steps/AI bullets, practice guide
+  and judge questions) comes from `messages/*.ts → presentation`.
+- Arabic decks: every x-position is mirrored through `X()`, text is right-aligned with `rtlMode`,
+  the brand Arabic font Montserrat-Arabic is used, chevrons are flipped (the logo never is), the
+  Frontend → API → Database flow reads right-to-left, URLs/QR stay LTR.
+- Student text is never translated; each paragraph's direction follows its first strong
+  character (Arabic → RTL, English → LTR), like the browser's `dir="auto"`.
+- Edited slide content is saved with `presContentLang`; if it was written in the other language the
+  content step shows a notice with "Reset to generated content".
+
+## 12. Localization architecture
+
+- **Messages:** `messages/en.ts` (source) and `messages/ar.ts` (typed as `Messages`, so a missing
+  key is a compile error). Values are strings, arrays or small functions for interpolation; rich
+  strings use `**bold**`, backtick code and `[link](url)`, rendered by `components/Rich.tsx`.
+- **Helpers:** `getI18n()` for server components/actions/route handlers; `useI18n()` (from
+  `I18nProvider` in the root layout) for client components — returns `m`, `locale`, `prompts`.
+- **Persistence:** cookie `qiib_lang` (1 year, set by the `setLocaleAction` server action). It is
+  independent of the login session, so it survives refreshes and logout/login. No database change;
+  the student's project is one record regardless of language.
+- **Switcher:** `LanguageSwitcher` in the app header and on the login page shows the *other*
+  language ("العربية" / "English").
+- **RTL:** the root layout sets `<html lang dir>`; layout uses Tailwind logical utilities, arrow
+  icons mirror with `rtl:-scale-x-100`, code/URLs/env names are forced LTR, student text uses
+  `dir="auto"`, and Arabic switches `--font-sans` to Montserrat-Arabic.
+- **Course content** (session/step titles, options, checklists, rubric, validation messages) is in
+  the message files keyed by the ids in `lib/course.ts`; stored option values stay language-neutral.
+
+## 13. Design-system usage
 
 Extracted from `New - Brand Guideline CamelCode/` (brand book 2025, colour swatches, fonts,
 logos, mascots, lesson PPT template):
@@ -251,7 +290,7 @@ logos, mascots, lesson PPT template):
   sage = not started, grey = locked).
 - Robot mascot used sparingly (login, dashboard, completion).
 
-## 13. Error handling
+## 14. Error handling
 
 | Case | Behaviour |
 |---|---|
@@ -264,14 +303,14 @@ logos, mascots, lesson PPT template):
 | Clipboard failure | Prompt text auto-selected + "Press Ctrl+C / ⌘C to copy" |
 | Stale session | Redirect to `/login?expired=1`; actions return an "expired" error with login link |
 
-## 14. Deployment approach
+## 15. Deployment approach
 
 - Vercel (Next.js preset) + Neon PostgreSQL. Only env var: `DATABASE_URL`
   (optional `COURSE_LOCK_MODE`).
 - `npm run db:init` then `npm run db:seed` against the production `DATABASE_URL`.
 - Full instructions in `README.md`.
 
-## 15. Implementation phases
+## 16. Implementation phases
 
 1. Repository analysis & brand extraction → docs (CLAUDE.md, PROJECT_PLAN.md, PROGRESS.md).
 2. Foundation: Next.js setup, brand tokens/fonts, DB module, schema, init/seed scripts, auth,
@@ -283,7 +322,7 @@ logos, mascots, lesson PPT template):
 7. Polish: responsive checks, brand compliance, loading/error states, copy, locking, resume.
 8. Production validation: lint, typecheck, build, full two-student QA, deployment docs.
 
-## 16. Validation checklist (all verified — see PROGRESS.md)
+## 17. Validation checklist (all verified — see PROGRESS.md)
 
 - [x] Login / wrong password / logout / stale session
 - [x] Student A and B isolated; B starts blank; progress independent
@@ -296,5 +335,8 @@ logos, mascots, lesson PPT template):
 - [x] PPTX downloads, opens in PowerPoint, uses saved data, QR code, no overflow
 - [x] Submission persists; "Updated after submission" shown after later edits
 - [x] Responsive at ~1366px, ~820px, ~390px (no horizontal overflow)
-- [x] axe-core WCAG 2 A/AA scan: 0 violations on key pages
+- [x] axe-core WCAG 2 A/AA scan: 0 violations on key pages (English and Arabic)
+- [x] English ⇄ Arabic switch keeps project, progress and step; RTL layout; Arabic prompts
+- [x] Language persists across refresh and logout/login (cookie)
+- [x] Arabic PPTX rendered in PowerPoint (RTL, fonts, no overflow, URL/QR placement)
 - [x] `npm run lint`, `npm run typecheck`, `npm run build` pass

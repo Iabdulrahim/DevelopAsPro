@@ -2,7 +2,7 @@
  * Session 2 — Make It Full-Stack.
  * Prompts S2-A … S2-D.
  */
-import { val, type ProjectData } from "../project-data";
+import { val, type ProjectData } from "@/lib/project-data";
 import { bankingProblem, features, numberedFeatures, projectContext, projectName, tidy, v } from "./common";
 
 /** S2-A — Review the database/API parts of the plan (new ChatGPT conversation). */

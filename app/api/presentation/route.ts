@@ -1,4 +1,5 @@
 import { getCurrentUser } from "@/lib/auth";
+import { getI18n } from "@/lib/i18n/server";
 import { getProject, saveProject } from "@/lib/project";
 import { effectiveContent, highlightIndex } from "@/lib/presentation/content";
 import { generatePresentation, presentationFilename } from "@/lib/presentation/pptx";
@@ -8,24 +9,29 @@ import { computeProgress, lockModeFromEnv } from "@/lib/progress";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/presentation — builds the signed-in student's .pptx from their saved project. */
+/**
+ * GET /api/presentation — builds the signed-in student's .pptx from their saved project,
+ * in the student's current interface language (English, or Arabic with an RTL layout).
+ */
 export async function GET() {
+  const { locale, m } = await getI18n();
   const user = await getCurrentUser().catch(() => null);
-  if (!user) return Response.json({ error: "Your login session has expired. Please log in again." }, { status: 401 });
+  if (!user) return Response.json({ error: m.actions.expired }, { status: 401 });
 
   try {
     const project = await getProject(user.id);
     const progress = computeProgress(project.completed, lockModeFromEnv());
     if (!progress.steps["s4-generate-pptx"]?.accessible) {
-      return Response.json({ error: "Complete the earlier Session 4 steps first." }, { status: 403 });
+      return Response.json({ error: m.actions.pptxLocked }, { status: 403 });
     }
 
     const data = project.data;
-    const content = effectiveContent(data);
+    const content = effectiveContent(data, locale);
     const buffer = await generatePresentation(content, {
       style: val(data, "presStyle") || "Professional",
       highlight: highlightIndex(data),
       author: content.title.studentName || user.displayName,
+      locale,
     });
 
     await saveProject(user.id, { presentationGeneratedAt: new Date().toISOString() });
@@ -41,6 +47,6 @@ export async function GET() {
     });
   } catch (err) {
     console.error("[presentation] generation failed", { userId: user.id }, err);
-    return Response.json({ error: "The presentation could not be generated." }, { status: 500 });
+    return Response.json({ error: m.actions.pptxFailed }, { status: 500 });
   }
 }

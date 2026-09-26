@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, logout } from "@/lib/auth";
 import { adjacentSteps, getStepById, stepHref } from "@/lib/course";
+import { getI18n } from "@/lib/i18n/server";
 import { getProject, saveProject, submitProject } from "@/lib/project";
 import { sanitizePatch, val } from "@/lib/project-data";
 import { computeProgress, lockModeFromEnv } from "@/lib/progress";
@@ -14,13 +15,11 @@ export type SaveResult =
   | { ok: false; code: "auth" | "locked" | "validation" | "server"; error: string }
   | { ok: false; code: "confirm"; warning: string };
 
-const EXPIRED = "Your login session has expired. Please log in again — your saved work is safe.";
-const SERVER = "We couldn't save right now. Check your internet connection and try again. If it keeps failing, tell your instructor.";
-
 /**
  * Saves the values of one step (autosave, Save, or Save & Continue).
  * - Only the keys declared by the step are written.
  * - complete=true validates the step, may ask for confirmation, and marks it complete.
+ * Messages are returned in the student's current interface language.
  */
 export async function saveStepAction(input: {
   stepId: string;
@@ -28,24 +27,24 @@ export async function saveStepAction(input: {
   complete: boolean;
   confirmed?: boolean;
 }): Promise<SaveResult> {
+  const { m } = await getI18n();
   try {
     const user = await getCurrentUser();
-    if (!user) return { ok: false, code: "auth", error: EXPIRED };
+    if (!user) return { ok: false, code: "auth", error: m.actions.expired };
 
     const step = getStepById(input.stepId);
-    if (!step) return { ok: false, code: "validation", error: "Unknown step." };
+    if (!step) return { ok: false, code: "validation", error: m.actions.unknownStep };
 
     const project = await getProject(user.id);
     const progress = computeProgress(project.completed, lockModeFromEnv());
-    if (!progress.steps[step.id]?.accessible)
-      return { ok: false, code: "locked", error: "This step is locked. Complete the earlier steps first." };
+    if (!progress.steps[step.id]?.accessible) return { ok: false, code: "locked", error: m.actions.locked };
 
     const patch = sanitizePatch(step.fields, input.values ?? {}, sanitizePresentationContent);
     if (typeof patch.vercelUrl === "string") patch.vercelUrl = normaliseProjectUrl(patch.vercelUrl);
 
     const merged = { ...project.data, ...patch };
     if (input.complete && step.check) {
-      const check = step.check(merged);
+      const check = step.check(merged, m);
       if (check?.blocking) return { ok: false, code: "validation", error: check.blocking };
       if (check?.warning && !input.confirmed) return { ok: false, code: "confirm", warning: check.warning };
     }
@@ -68,23 +67,23 @@ export async function saveStepAction(input: {
     return { ok: true, savedAt: saved.updatedAt, nextHref: input.complete ? nextHref : undefined };
   } catch (err) {
     console.error("[saveStepAction] failed", { stepId: input?.stepId }, err);
-    return { ok: false, code: "server", error: SERVER };
+    return { ok: false, code: "server", error: m.actions.server };
   }
 }
 
 export async function submitProjectAction(): Promise<SaveResult> {
+  const { m } = await getI18n();
   try {
     const user = await getCurrentUser();
-    if (!user) return { ok: false, code: "auth", error: EXPIRED };
+    if (!user) return { ok: false, code: "auth", error: m.actions.expired };
     const project = await getProject(user.id);
     const progress = computeProgress(project.completed, lockModeFromEnv());
-    if (!progress.steps["s4-submit"]?.accessible)
-      return { ok: false, code: "locked", error: "Complete all earlier steps before submitting." };
+    if (!progress.steps["s4-submit"]?.accessible) return { ok: false, code: "locked", error: m.actions.submitLocked };
     const saved = await submitProject(user.id, "s4-submit");
     return { ok: true, savedAt: saved.submittedAt ?? saved.updatedAt };
   } catch (err) {
     console.error("[submitProjectAction] failed", err);
-    return { ok: false, code: "server", error: SERVER };
+    return { ok: false, code: "server", error: m.actions.server };
   }
 }
 

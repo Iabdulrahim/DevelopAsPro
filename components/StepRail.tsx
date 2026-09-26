@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { stepHref } from "@/lib/course";
+import { stepHref, stepText } from "@/lib/course";
+import type { Messages } from "@/lib/i18n/messages";
 import type { SessionProgress } from "@/lib/progress";
 import { CheckIcon, LockIcon } from "./icons";
 
-/** Horizontal step navigation for one session. Scrolls sideways on small screens. */
-export function StepRail({ session, activeId }: { session: SessionProgress; activeId?: string }) {
+/** Horizontal step navigation for one session. Scrolls sideways on small screens. Server component. */
+export function StepRail({ session, activeId, m }: { session: SessionProgress; activeId?: string; m: Messages }) {
   return (
-    <nav aria-label={`Session ${session.number} steps`} className="relative -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+    <nav aria-label={m.stepPage.railLabel(session.number)} className="relative -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
       <ol className="flex min-w-max gap-2">
         {session.steps.map(({ step, completed, accessible }) => {
           const active = step.id === activeId;
@@ -22,9 +23,11 @@ export function StepRail({ session, activeId }: { session: SessionProgress; acti
                 {completed ? <CheckIcon className="size-3" /> : !accessible ? <LockIcon className="size-3" /> : null}
               </span>
               <span>
-                {step.label} {step.title}
+                {step.label} {stepText(step, m).title}
               </span>
-              <span className="sr-only">{completed ? "(completed)" : !accessible ? "(locked)" : active ? "(current page)" : ""}</span>
+              <span className="sr-only">
+                {completed ? m.stepPage.railCompleted : !accessible ? m.stepPage.railLocked : active ? m.stepPage.railCurrent : ""}
+              </span>
             </>
           );
           return (

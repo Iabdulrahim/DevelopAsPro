@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { useI18n } from "./I18nProvider";
 import { input } from "./ui";
 
 type Common = {
@@ -10,13 +11,16 @@ type Common = {
   error?: string;
 };
 
+function Required() {
+  const { m } = useI18n();
+  return <span className="ms-1 font-normal text-navy-muted">{m.common.required}</span>;
+}
+
 function Label({ id, label, required }: { id: string; label: string; required?: boolean }) {
   return (
     <label htmlFor={id} className="mb-1.5 block text-sm font-bold text-navy">
       {label}
-      {required ? (
-        <span className="ml-1 font-normal text-navy-muted">(required)</span>
-      ) : null}
+      {required ? <Required /> : null}
     </label>
   );
 }
@@ -67,6 +71,7 @@ export function TextField({
         type={type}
         inputMode={inputMode}
         className={input}
+        dir={type === "url" ? "ltr" : value ? "auto" : undefined}
         value={value}
         maxLength={maxLength}
         placeholder={placeholder}
@@ -107,6 +112,7 @@ export function TextArea({
       <textarea
         id={id}
         className={`${input} min-h-24 resize-y leading-relaxed ${mono ? "font-mono text-[0.85rem]" : ""}`}
+        dir={value ? "auto" : undefined}
         value={value}
         rows={rows}
         maxLength={maxLength}
@@ -116,7 +122,7 @@ export function TextArea({
         aria-invalid={error ? true : undefined}
       />
       {maxLength ? (
-        <p className={`mt-1 text-right text-xs ${nearLimit ? "font-semibold text-navy" : "text-navy-muted"}`}>
+        <p className={`mt-1 text-end text-xs ${nearLimit ? "font-semibold text-navy" : "text-navy-muted"}`}>
           {value.length.toLocaleString()} / {maxLength.toLocaleString()}
         </p>
       ) : null}
@@ -145,7 +151,7 @@ export function ChoiceGroup({
     <fieldset>
       <legend className="mb-1.5 text-sm font-bold text-navy">
         {label}
-        {required ? <span className="ml-1 font-normal text-navy-muted">(required)</span> : null}
+        {required ? <Required /> : null}
       </legend>
       {hint && <p className="mb-2 text-sm text-navy-soft">{hint}</p>}
       <div className={`grid gap-2 ${/(^|\s)grid-cols-/.test(columns) ? "" : "grid-cols-1"} ${columns}`}>
@@ -177,7 +183,7 @@ export function ChoiceGroup({
                 </span>
                 {o.label}
               </span>
-              {o.description && <span className="mt-1 pl-6 text-sm text-navy-soft">{o.description}</span>}
+              {o.description && <span className="mt-1 ps-6 text-sm text-navy-soft">{o.description}</span>}
             </label>
           );
         })}

@@ -2,8 +2,9 @@
  * Shared building blocks for every generated prompt.
  * All prompt text lives in lib/prompts/* — never inside UI components.
  */
-import { chosenProblemText } from "../course";
-import { val, type FieldKey, type ProjectData } from "../project-data";
+import { chosenProblemText } from "@/lib/course";
+import { en as messages } from "@/messages/en";
+import { val, type FieldKey, type ProjectData } from "@/lib/project-data";
 
 export const MISSING = "(not saved yet — complete the earlier step first)";
 
@@ -14,7 +15,7 @@ export function v(d: ProjectData, key: FieldKey): string {
 
 /** Final banking problem (after discussion), falling back to the original choice. */
 export function bankingProblem(d: ProjectData): string {
-  return val(d, "bankingProblem") || chosenProblemText(d) || MISSING;
+  return val(d, "bankingProblem") || chosenProblemText(d, messages) || MISSING;
 }
 
 export function projectName(d: ProjectData): string {
@@ -52,7 +53,4 @@ Why It Is Useful:
 ${v(d, "whyUseful")}`;
 }
 
-/** Collapses 3+ blank lines that can appear when optional values are empty. */
-export function tidy(prompt: string): string {
-  return prompt.replace(/\n{3,}/g, "\n\n").trim();
-}
+export { tidy } from "../shared";

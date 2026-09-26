@@ -1,6 +1,6 @@
-type Props = { percent: number; label?: string; tone?: "light" | "dark"; className?: string };
+type Props = { percent: number; label: string; tone?: "light" | "dark"; className?: string };
 
-export function ProgressBar({ percent, label = "Course progress", tone = "light", className = "" }: Props) {
+export function ProgressBar({ percent, label, tone = "light", className = "" }: Props) {
   const value = Math.max(0, Math.min(100, Math.round(percent)));
   return (
     <div className={className}>

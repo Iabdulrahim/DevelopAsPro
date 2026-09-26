@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChecklistItem } from "@/lib/course";
+import { useI18n } from "./I18nProvider";
 import { CheckIcon } from "./icons";
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 
 /** Accessible checklist (native checkboxes) with a done counter. */
 export function Checklist({ legend, items, value, onChange, description }: Props) {
+  const { m } = useI18n();
   const done = items.filter((i) => value.includes(i.id)).length;
   function toggle(id: string, checked: boolean) {
     onChange(checked ? [...new Set([...value, id])] : value.filter((v) => v !== id));
@@ -24,9 +26,7 @@ export function Checklist({ legend, items, value, onChange, description }: Props
         <p className="text-base font-bold" aria-hidden="true">
           {legend}
         </p>
-        <p className="text-sm font-semibold text-navy-soft">
-          {done} of {items.length} done
-        </p>
+        <p className="text-sm font-semibold text-navy-soft">{m.common.doneOf(done, items.length)}</p>
       </div>
       {description && <p className="mb-3 text-sm text-navy-soft">{description}</p>}
       <ul className="space-y-2">
@@ -39,12 +39,7 @@ export function Checklist({ legend, items, value, onChange, description }: Props
                   checked ? "border-green bg-green-soft" : "border-line hover:bg-sage-soft"
                 }`}
               >
-                <input
-                  type="checkbox"
-                  className="peer sr-only"
-                  checked={checked}
-                  onChange={(e) => toggle(item.id, e.target.checked)}
-                />
+                <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => toggle(item.id, e.target.checked)} />
                 <span
                   aria-hidden="true"
                   className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded border-2 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue ${

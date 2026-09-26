@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "./I18nProvider";
 import { CheckIcon, CopyIcon } from "./icons";
 
 type Props = {
   text: string;
-  label?: string;
+  label: string;
   className: string;
   /** Called when the clipboard API fails, so the caller can select the text for manual copy. */
   onFallback?: () => void;
   onCopied?: () => void;
 };
 
-export function CopyButton({ text, label = "Copy Prompt", className, onFallback, onCopied }: Props) {
+export function CopyButton({ text, label, className, onFallback, onCopied }: Props) {
+  const { m } = useI18n();
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -35,7 +37,7 @@ export function CopyButton({ text, label = "Copy Prompt", className, onFallback,
   return (
     <button type="button" onClick={copy} className={className} aria-live="polite">
       {state === "copied" ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
-      {state === "copied" ? "Copied" : state === "failed" ? "Select & copy manually" : label}
+      {state === "copied" ? m.prompt.copied : state === "failed" ? m.prompt.copyManually : label}
     </button>
   );
 }

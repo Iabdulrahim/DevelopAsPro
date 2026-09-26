@@ -1,3 +1,4 @@
+import { Rich } from "./Rich";
 import { card } from "./ui";
 
 /** Plain information card (visually distinct from the navy PromptCard). */
@@ -16,7 +17,7 @@ export function InfoCard({
     tone === "sage"
       ? "rounded-card border border-sage bg-sage-soft"
       : tone === "orange"
-        ? "rounded-card border-l-4 border-orange bg-white shadow-card"
+        ? "rounded-card border-s-4 border-orange bg-white shadow-card"
         : card;
   return (
     <section className={`${toneClass} p-4 sm:p-5 ${className}`}>
@@ -26,8 +27,8 @@ export function InfoCard({
   );
 }
 
-/** Numbered "How to do this step" instructions. */
-export function HowTo({ steps, title = "How to do this step" }: { steps: React.ReactNode[]; title?: string }) {
+/** Numbered "How to do this step" instructions (each step may use **bold**, `code` and [links](…)). */
+export function HowTo({ steps, title }: { steps: string[]; title: string }) {
   return (
     <InfoCard title={title} tone="orange">
       <ol className="space-y-2">
@@ -39,7 +40,9 @@ export function HowTo({ steps, title = "How to do this step" }: { steps: React.R
             >
               {i + 1}
             </span>
-            <span className="pt-0.5">{s}</span>
+            <span className="pt-0.5">
+              <Rich text={s} />
+            </span>
           </li>
         ))}
       </ol>

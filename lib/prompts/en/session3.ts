@@ -2,7 +2,7 @@
  * Session 3 — Test, Improve & Launch.
  * Prompts S3-A and S3-B.
  */
-import type { ProjectData } from "../project-data";
+import type { ProjectData } from "@/lib/project-data";
 import { projectContext, tidy, v } from "./common";
 
 /** S3-A — Codex: fix peer-testing feedback in priority order. */

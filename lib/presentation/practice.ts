@@ -1,68 +1,54 @@
 /**
- * Personalised practice guide and likely judge questions for THIS student's project.
+ * Personalised practice guide and likely judge questions for THIS student's project,
+ * in the active language (text templates live in messages/*.ts → presentation.practice).
  * Pure module.
  */
+import type { Locale } from "../i18n/config";
+import { getMessages } from "../i18n/messages";
 import { val, type ProjectData } from "../project-data";
 import { effectiveContent, highlightIndex, phrase, projectTables, shorten } from "./content";
 
 export type PracticeItem = { title: string; detail: string };
 export type JudgeQuestion = { question: string; hint: string };
 
-export function practiceGuide(d: ProjectData): PracticeItem[] {
-  const c = effectiveContent(d);
+function tableList(d: ProjectData, locale: Locale, max: number): string {
+  return projectTables(d)
+    .slice(0, max)
+    .join(locale === "ar" ? "، " : ", ");
+}
+
+export function practiceGuide(d: ProjectData, locale: Locale): PracticeItem[] {
+  const p = getMessages(locale).presentation.practice;
+  const t = p.items;
+  const c = effectiveContent(d, locale);
   const hi = c.features[highlightIndex(d)];
-  const tables = projectTables(d);
   return [
-    { title: "Introduce your project", detail: `“I'm ${c.title.studentName || "…"} and I built ${c.title.projectName}.”${c.title.tagline ? ` Say your tagline: “${c.title.tagline}”.` : ""}` },
-    { title: "Explain the banking problem", detail: shorten(c.problem.problem, 160) || "Describe the problem in one or two sentences." },
-    { title: "Explain your target user", detail: shorten(c.problem.targetUser, 140) || "Who has this problem?" },
-    { title: "Explain your solution", detail: shorten(c.solution.solution, 160) || "What does your app do?" },
-    { title: "Demonstrate your strongest feature", detail: `Show ${hi.name} live${c.demo.url ? ` on ${c.demo.url}` : ""}. Do the main action slowly and explain what happens.` },
-    {
-      title: "Explain Frontend → API → Database simply",
-      detail: `The page sends a request to a Next.js API route, which reads or saves data in Neon PostgreSQL${tables.length ? ` (tables: ${tables.slice(0, 3).join(", ")})` : ""}, then the page shows the result.`,
-    },
-    { title: "Explain how ChatGPT helped you plan", detail: "Idea discussion, project plan, and the UI design specification — and which decisions you made yourself." },
-    { title: "Explain how Codex helped you build and fix", detail: "Frontend, database + APIs, then bug fixes from testing and peer feedback." },
-    { title: "Finish with why the solution is useful", detail: shorten(c.solution.whyUseful, 160) || "End with the value for your user." },
+    { title: t.introduce, detail: p.intro(c.title.studentName, c.title.projectName, c.title.tagline) },
+    { title: t.problem, detail: shorten(c.problem.problem, 160) || t.problemFallback },
+    { title: t.user, detail: shorten(c.problem.targetUser, 140) || t.userFallback },
+    { title: t.solution, detail: shorten(c.solution.solution, 160) || t.solutionFallback },
+    { title: t.demo, detail: t.demoDetail(hi.name, c.demo.url) },
+    { title: t.stack, detail: t.stackDetail(tableList(d, locale, 3)) },
+    { title: t.chatgpt, detail: t.chatgptDetail },
+    { title: t.codex, detail: t.codexDetail },
+    { title: t.close, detail: shorten(c.solution.whyUseful, 160) || t.closeFallback },
   ];
 }
 
-export function judgeQuestions(d: ProjectData): JudgeQuestion[] {
-  const c = effectiveContent(d);
+export function judgeQuestions(d: ProjectData, locale: Locale): JudgeQuestion[] {
+  const p = getMessages(locale).presentation.practice;
+  const q = p.questions;
+  const c = effectiveContent(d, locale);
   const hi = c.features[highlightIndex(d)];
   const first = c.features[0];
-  const tables = projectTables(d);
-  const target = phrase(val(d, "targetUser") || "your users", 60);
+  const target = phrase(val(d, "targetUser") || p.yourUsers, 60);
   const improvement = val(d, "peerImprovement") || val(d, "finalImprovement");
-
-  const questions: JudgeQuestion[] = [
-    {
-      question: "Why did you choose this banking problem?",
-      hint: `Say it in one sentence${c.problem.problem ? ` (“${phrase(c.problem.problem, 90)}”)` : ""}, then explain why it matters to ${target}.`,
-    },
-    {
-      question: `Why is ${phrase(hi.name, 50)} the most important feature for ${target}?`,
-      hint: hi.description ? `Connect it to the problem: ${shorten(hi.description, 110)}` : "Connect the feature directly to the problem it solves.",
-    },
-    {
-      question: "Where is your data stored, and what does it look like?",
-      hint: tables.length
-        ? `In Neon PostgreSQL. Name your tables (${tables.slice(0, 4).join(", ")}) and one important field of each.`
-        : "In Neon PostgreSQL. Name your tables and one important field of each.",
-    },
-    {
-      question: `What happens when a user uses ${phrase(first.name, 50)}?`,
-      hint: "Walk through it: the page sends a request → the API route → the database → the API returns data → the page updates.",
-    },
-    {
-      question: "Which parts did AI do, and which decisions did you make yourself?",
-      hint: "ChatGPT helped you discuss and plan; Codex helped implement and debug. Give one decision that was yours.",
-    },
-    {
-      question: "What would you improve with more time?",
-      hint: improvement ? `You could mention: ${shorten(improvement, 110)}` : "Pick one realistic, small improvement and explain why it helps the user.",
-    },
+  return [
+    { question: q.why, hint: q.whyHint(c.problem.problem ? phrase(c.problem.problem, 90) : "", target) },
+    { question: q.feature(phrase(hi.name, 50), target), hint: q.featureHint(hi.description ? shorten(hi.description, 110) : "") },
+    { question: q.data, hint: q.dataHint(tableList(d, locale, 4)) },
+    { question: q.flow(phrase(first.name, 50)), hint: q.flowHint },
+    { question: q.ai, hint: q.aiHint },
+    { question: q.more, hint: q.moreHint(improvement ? shorten(improvement, 110) : "") },
   ];
-  return questions;
 }

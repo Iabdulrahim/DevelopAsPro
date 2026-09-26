@@ -47,13 +47,14 @@ export const ExternalIcon = (p: IconProps) => (
     <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
   </Svg>
 );
+/** Directional arrows mirror automatically in RTL (dir="rtl"). */
 export const ArrowLeftIcon = (p: IconProps) => (
-  <Svg {...p}>
+  <Svg className={`${p.className ?? "size-4"} rtl:-scale-x-100`}>
     <path d="M19 12H5M12 19l-7-7 7-7" />
   </Svg>
 );
 export const ArrowRightIcon = (p: IconProps) => (
-  <Svg {...p}>
+  <Svg className={`${p.className ?? "size-4"} rtl:-scale-x-100`}>
     <path d="M5 12h14M12 5l7 7-7 7" />
   </Svg>
 );

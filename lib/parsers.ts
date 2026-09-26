@@ -1,6 +1,7 @@
 /**
  * Helpers that read the structured answers students paste from ChatGPT
  * (the formats are dictated by prompts S1-B, S1-D and S2-B), so students don't retype anything.
+ * Every pattern accepts both the English and the Arabic headings used by the localized prompts.
  * Pure functions; they never throw and return only what they can find.
  */
 
@@ -14,14 +15,14 @@ function clean(line: string): string {
 }
 
 const IDEA_LABELS: { key: IdeaKey; pattern: RegExp }[] = [
-  { key: "bankingProblem", pattern: /^banking problem\s*:?/i },
-  { key: "targetUser", pattern: /^target user\s*:?/i },
-  { key: "solution", pattern: /^proposed solution\s*:?/i },
-  { key: "feature1", pattern: /^main feature 1\s*:?/i },
-  { key: "feature2", pattern: /^main feature 2\s*:?/i },
-  { key: "feature3", pattern: /^main feature 3\s*:?/i },
-  { key: "whyUseful", pattern: /^why is it useful\s*\??\s*:?/i },
-  { key: "projectName", pattern: /^suggested project name\s*:?/i },
+  { key: "bankingProblem", pattern: /^(?:banking problem|المشكلة البنكية)\s*:?/i },
+  { key: "targetUser", pattern: /^(?:target user|المستخدم المستهدف)\s*:?/i },
+  { key: "solution", pattern: /^(?:proposed solution|الحل المقترح)\s*:?/i },
+  { key: "feature1", pattern: /^(?:main feature 1|الخاصية الرئيسية الأولى)\s*:?/i },
+  { key: "feature2", pattern: /^(?:main feature 2|الخاصية الرئيسية الثانية)\s*:?/i },
+  { key: "feature3", pattern: /^(?:main feature 3|الخاصية الرئيسية الثالثة)\s*:?/i },
+  { key: "whyUseful", pattern: /^(?:why is it useful|لماذا هذا الحل مفيد)\s*[?؟]?\s*:?/i },
+  { key: "projectName", pattern: /^(?:suggested project name|اسم المشروع المقترح)\s*:?/i },
 ];
 
 export type IdeaKey =
@@ -34,7 +35,7 @@ export type IdeaKey =
   | "whyUseful"
   | "projectName";
 
-/** Parses the "PROJECT IDEA" answer from prompt S1-B into fields. */
+/** Parses the "PROJECT IDEA" / «فكرة المشروع» answer from prompt S1-B into fields. */
 export function parseIdea(text: string): Partial<Record<IdeaKey, string>> {
   const result: Partial<Record<IdeaKey, string>> = {};
   let current: IdeaKey | null = null;
@@ -48,7 +49,7 @@ export function parseIdea(text: string): Partial<Record<IdeaKey, string>> {
   };
   for (const raw of text.split(/\r?\n/)) {
     const line = clean(raw);
-    if (/^project idea$/i.test(line)) continue;
+    if (/^(?:project idea|فكرة المشروع)$/i.test(line)) continue;
     const label = IDEA_LABELS.find((l) => l.pattern.test(line));
     if (label) {
       flush();
@@ -60,7 +61,7 @@ export function parseIdea(text: string): Partial<Record<IdeaKey, string>> {
     }
   }
   flush();
-  if (result.projectName) result.projectName = result.projectName.split("\n")[0].replace(/^["“]|["”]$/g, "").trim();
+  if (result.projectName) result.projectName = result.projectName.split("\n")[0].replace(/^["“«]|["”»]$/g, "").trim();
   return result;
 }
 
@@ -69,7 +70,7 @@ export function getSection(text: string, heading: RegExp): string {
   const lines = text.split(/\r?\n/);
   const start = lines.findIndex((l) => /^\s*#{1,3}\s/.test(l) && heading.test(clean(l)));
   if (start === -1) return "";
-  const level = (lines[start].match(/^\s*(#+)/)?.[1].length ?? 2);
+  const level = lines[start].match(/^\s*(#+)/)?.[1].length ?? 2;
   const out: string[] = [];
   for (let i = start + 1; i < lines.length; i++) {
     const m = lines[i].match(/^\s*(#+)\s/);
@@ -77,6 +78,17 @@ export function getSection(text: string, heading: RegExp): string {
     out.push(lines[i]);
   }
   return out.join("\n").trim();
+}
+
+const SECTION_HEADINGS = {
+  data: /^(?:data needed|البيانات المطلوبة)$/i,
+  database: /^(?:database plan|خطة قاعدة البيانات)$/i,
+  api: /^(?:api plan|خطة الـ ?api|خطة ال ?api)$/i,
+} as const;
+
+/** A named section of the saved PROJECT PLAN (English or Arabic headings). */
+export function planSection(plan: string, section: keyof typeof SECTION_HEADINGS): string {
+  return getSection(plan, SECTION_HEADINGS[section]);
 }
 
 /** "Name: Dashboard" → "Dashboard" for a given label, all occurrences. */
@@ -88,6 +100,9 @@ function labelled(text: string, label: RegExp): string[] {
     .map((l) => l.replace(label, "").trim())
     .filter(Boolean);
 }
+
+const NAME = /^(?:name|الاسم)\s*:/i;
+const PURPOSE = /^(?:purpose|الغرض)\s*:/i;
 
 export type PageSummary = { name: string; purpose: string };
 
@@ -101,42 +116,48 @@ export function extractPages(plan: string): PageSummary[] {
     if (/^\s*#{1,4}\s/.test(raw)) {
       if (current?.name) pages.push(current);
       current = null;
-      inPage = /^page\s*\d+/i.test(line);
+      inPage = /^(?:page|الصفحة)\s*\d+/i.test(line);
       if (inPage) current = { name: "", purpose: "" };
       continue;
     }
     if (!inPage || !current) continue;
-    if (/^name\s*:/i.test(line) && !current.name) current.name = line.replace(/^name\s*:/i, "").trim();
-    else if (/^purpose\s*:/i.test(line) && !current.purpose) current.purpose = line.replace(/^purpose\s*:/i, "").trim();
+    if (NAME.test(line) && !current.name) current.name = line.replace(NAME, "").trim();
+    else if (PURPOSE.test(line) && !current.purpose) current.purpose = line.replace(PURPOSE, "").trim();
   }
   if (current?.name) pages.push(current);
-  return pages.filter((p) => p.name && !/^only include/i.test(p.name));
+  return pages.filter((p) => p.name && !/^(?:only include|أضف هذا القسم)/i.test(p.name));
 }
 
 export function extractTables(plan: string): string[] {
-  const names = [...labelled(plan, /^table name\s*:/i)];
-  // S2-B format: "### Table 1" followed by "Name: users"
-  const db = getSection(plan, /^database$/i);
+  const names = [...labelled(plan, /^(?:table name|اسم الجدول)\s*:/i)];
+  // S2-B format: "### Table 1" / "### الجدول 1" followed by "Name: users" / "الاسم: users"
+  const db = getSection(plan, /^(?:database|قاعدة البيانات)$/i);
   if (db) {
     const lines = db.split(/\r?\n/);
     lines.forEach((raw, i) => {
-      if (/^\s*#{2,4}\s*table\b/i.test(raw)) {
-        const nameLine = lines.slice(i + 1, i + 4).map(clean).find((l) => /^name\s*:/i.test(l));
-        if (nameLine) names.push(nameLine.replace(/^name\s*:/i, "").trim());
+      if (/^\s*#{2,4}\s*(?:table|الجدول)(?:\s|\d|$)/i.test(raw)) {
+        const nameLine = lines
+          .slice(i + 1, i + 4)
+          .map(clean)
+          .find((l) => NAME.test(l));
+        if (nameLine) names.push(nameLine.replace(NAME, "").trim());
       }
     });
   }
   return unique(names);
 }
 
+const METHOD = /^(?:method|الطريقة)\s*:/i;
+const ROUTE = /^(?:route|المسار)\s*:/i;
+
 export function extractApis(plan: string): string[] {
   const lines = plan.split(/\r?\n/).map(clean);
   const apis: string[] = [];
   lines.forEach((line, i) => {
-    if (/^method\s*:/i.test(line)) {
-      const method = line.replace(/^method\s*:/i, "").trim().toUpperCase();
-      const routeLine = lines.slice(i + 1, i + 4).find((l) => /^route\s*:/i.test(l));
-      const route = routeLine?.replace(/^route\s*:/i, "").trim();
+    if (METHOD.test(line)) {
+      const method = line.replace(METHOD, "").trim().toUpperCase();
+      const routeLine = lines.slice(i + 1, i + 4).find((l) => ROUTE.test(l));
+      const route = routeLine?.replace(ROUTE, "").trim();
       if (method && route) apis.push(`${method} ${route}`);
     }
   });
@@ -151,7 +172,7 @@ export function extractApis(plan: string): string[] {
 }
 
 export function extractDataNeeded(plan: string): string {
-  return getSection(plan, /^data needed$/i);
+  return planSection(plan, "data");
 }
 
 /** Optional structured fields for step 2.2, derived from the pasted plan. */

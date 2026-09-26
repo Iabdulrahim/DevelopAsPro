@@ -66,6 +66,7 @@ export const FIELD_SPECS = {
   presHighlight: text(1),
   presTechLevel: text(40),
   presContent: { type: "json" } as JsonSpec,
+  presContentLang: text(2), // language the edited slide content was written in
   practiceChecklist: list,
   // Written by the server only (not by step forms)
   presentationGeneratedAt: text(40),

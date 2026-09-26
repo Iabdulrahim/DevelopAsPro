@@ -9,7 +9,7 @@
  * Override with the COURSE_LOCK_MODE environment variable (server-side).
  * Completed steps are ALWAYS accessible so students can review and edit them.
  */
-import { SESSIONS, STEPS, type SessionNumber, type StepDef } from "./course";
+import { SESSION_NUMBERS, STEPS, type SessionNumber, type StepDef } from "./course";
 
 export type LockMode = "sequential" | "session" | "open";
 export type CompletedSteps = Record<string, string>; // stepId -> ISO timestamp
@@ -51,7 +51,7 @@ export function computeProgress(completed: CompletedSteps, mode: LockMode = DEFA
   const currentStep = firstIncompleteIdx === -1 ? null : STEPS[firstIncompleteIdx];
 
   const sessionComplete = (n: number) => STEPS.filter((s) => s.session === n).every(isDone);
-  const sessionUnlockedBySession = (n: number) => SESSIONS.filter((s) => s.number < n).every((s) => sessionComplete(s.number));
+  const sessionUnlockedBySession = (n: number) => SESSION_NUMBERS.filter((s) => s < n).every((s) => sessionComplete(s));
 
   const steps: Record<string, StepState> = {};
   STEPS.forEach((step, idx) => {
@@ -63,16 +63,16 @@ export function computeProgress(completed: CompletedSteps, mode: LockMode = DEFA
     steps[step.id] = { step, completed: done, accessible, current: currentStep?.id === step.id };
   });
 
-  const sessions: SessionProgress[] = SESSIONS.map((session) => {
-    const list = STEPS.filter((s) => s.session === session.number).map((s) => steps[s.id]);
+  const sessions: SessionProgress[] = SESSION_NUMBERS.map((number) => {
+    const list = STEPS.filter((s) => s.session === number).map((s) => steps[s.id]);
     const done = list.filter((s) => s.completed).length;
     const unlocked = list.some((s) => s.accessible);
     let status: SessionStatus;
     if (done === list.length) status = "completed";
     else if (!unlocked) status = "locked";
-    else if (done > 0 || currentStep?.session === session.number) status = "in-progress";
+    else if (done > 0 || currentStep?.session === number) status = "in-progress";
     else status = "not-started";
-    return { number: session.number, status, unlocked, done, total: list.length, steps: list };
+    return { number, status, unlocked, done, total: list.length, steps: list };
   });
 
   const done = STEPS.filter(isDone).length;

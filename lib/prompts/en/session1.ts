@@ -2,13 +2,14 @@
  * Session 1 — Think, Plan & Build the UI.
  * Prompts S1-A … S1-G. Each receives the student's saved data and returns the full prompt.
  */
-import { chosenProblemText } from "../course";
-import { val, type ProjectData } from "../project-data";
+import { chosenProblemText } from "@/lib/course";
+import { en as messages } from "@/messages/en";
+import { val, type ProjectData } from "@/lib/project-data";
 import { bankingProblem, MISSING, numberedFeatures, projectName, tidy, v } from "./common";
 
 /** S1-A — Discuss the problem (new ChatGPT conversation). */
 export function promptS1A(d: ProjectData): string {
-  const problem = chosenProblemText(d) || MISSING;
+  const problem = chosenProblemText(d, messages) || MISSING;
   return tidy(`You are helping me as a thinking partner for the QIIB AI Banking Challenge.
 
 I chose the following banking problem:

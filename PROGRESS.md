@@ -65,6 +65,16 @@ Living checklist. A box is ticked only when the feature has been run and verifie
 - [x] `.env.example`
 - [x] README setup + deployment guide (Neon, seed, Vercel)
 
+## Localization
+- [x] Language switcher (app header + login page)
+- [x] English translations (messages/en.ts — all UI, course content, validation, PPTX labels)
+- [x] Arabic translations (messages/ar.ts — same keys, type-checked)
+- [x] RTL layout (html lang/dir, logical utilities, mirrored icons, LTR code/URLs, Arabic brand font)
+- [x] Localized prompts (lib/prompts/en + lib/prompts/ar, Arabic-aware parsers)
+- [x] Language persistence (qiib_lang cookie: navigation, refresh, logout/login)
+- [x] Arabic PPT generation (mirrored layout, RTL text, Montserrat-Arabic, verified in PowerPoint)
+- [x] RTL responsive testing (1366 / 820 / 390 px, no horizontal overflow)
+
 ## Verification summary (2026-09-25)
 - Browser E2E (Playwright + Chrome) against the **production build**: full journey 55/55, error handling 9/9
   (wrong password, stale cookie, session expiry during autosave, clipboard blocked, unauthenticated API,
@@ -78,6 +88,7 @@ Living checklist. A box is ticked only when the feature has been run and verifie
 - Actual Vercel deployment and production Neon database creation (instructions in README.md).
 
 ## Log
+- 2026-09-26 — Bilingual English/Arabic support. Bilingual E2E (spec §17: EN flow → switch to AR → same project/progress, RTL, Arabic UI/prompts, copy, navigation, refresh, logout/login, back to EN) 39/39; English regression 55/55; errors 7/7; axe 0 violations EN + AR; Arabic PPTX (pure Arabic, mixed, max-length, several styles) rendered in PowerPoint. lint/typecheck/build pass.
 - 2026-09-26 — Neon set up: CLI installed and signed in, agent skills (`.claude/skills`) and MCP installed, directory linked to project `plain-star-18785774` / `production` (`.env.local` now holds the Neon `DATABASE_URL`), `neon.ts` created (empty policy) and deployed (no changes). App connects to Neon (read-only check). Neon database has no tables yet — `npm run db:init` + `npm run db:seed` not run.
 - 2026-09-25 — Polish: fixed step-rail horizontal overflow, dark-surface badge contrast, header wrapping at tablet width, axe contrast/heading issues; added loading state; current_step now = first unfinished step; image-size override clears npm audit. Final lint/typecheck/build + all E2E suites re-run on production build.
 - 2026-09-25 — Automated browser E2E (Playwright + Chrome, local Postgres): full 25-point student journey across all 4 sessions + second-student isolation — 55/55 checks pass, no browser console errors. App-generated PPTX rendered in PowerPoint and verified.

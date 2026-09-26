@@ -4,41 +4,31 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { submitProjectAction } from "@/app/(course)/actions";
-import { CHECKLISTS } from "@/lib/course";
+import { checklistItems } from "@/lib/course";
+import { formatDateTime } from "@/lib/i18n/config";
 import { lines, splitFeature } from "@/lib/parsers";
-import { promptS4A } from "@/lib/prompts/session4";
 import { val } from "@/lib/project-data";
 import { buildPresentationContent, effectiveContent, highlightIndex, LIMITS } from "@/lib/presentation/content";
 import { judgeQuestions, practiceGuide } from "@/lib/presentation/practice";
 import { PRESENTATION_STYLES, TECH_LEVELS, type PresentationContent } from "@/lib/presentation/types";
 import { Checklist } from "../Checklist";
 import { ChoiceGroup, TextArea, TextField } from "../FormField";
+import { useI18n } from "../I18nProvider";
 import { AlertIcon, CheckCircleIcon, DownloadIcon, ExternalIcon } from "../icons";
 import { InfoCard } from "../InfoCard";
 import { ProgressBar } from "../ProgressBar";
 import { PromptCard } from "../PromptCard";
+import { Rich } from "../Rich";
 import { Rubric } from "../Rubric";
 import { StatusBadge } from "../StatusBadge";
 import { btn, card } from "../ui";
 import { useStep } from "./StepContext";
 
-const STYLE_HINTS: Record<string, string> = {
-  Professional: "White slides, navy titles, orange accents",
-  Modern: "Warm cream slides with bold blue accents",
-  Minimal: "Clean white slides, very few decorations",
-  Technology: "Dark navy slides with bright accents",
-  Banking: "Calm sage slides with navy and green accents",
-};
-
-const TECH_HINTS: Record<string, string> = {
-  Simple: "Explain the idea of Frontend → API → Database only",
-  Balanced: "Mention your main API routes and tables",
-  "More Technical": "List more routes and tables",
-};
-
 // 1 -------------------------------------------------------------------------
 export function PresentationPreferences() {
+  const { m } = useI18n();
   const { data, text, setMany, set, extras } = useStep();
+  const t = m.s4.prefs;
   const filled = useRef(false);
 
   // Pre-fill once from saved project information (students never retype it).
@@ -56,49 +46,53 @@ export function PresentationPreferences() {
 
   const featureOpts = (["feature1", "feature2", "feature3"] as const).map((k, i) => ({
     value: String(i + 1),
-    label: `Feature ${i + 1}: ${splitFeature(val(data, k)).name || "(not saved)"}`,
+    label: m.s2.featureOption(i + 1, splitFeature(val(data, k)).name || m.s2.notSaved),
   }));
 
   return (
     <>
       <InfoCard tone="sage">
-        <p>
-          Your problem, user, solution, features, plan, backend and live URL are already saved — your slides will be written from
-          them automatically. Just confirm the details below.
-        </p>
+        <p>{t.intro}</p>
       </InfoCard>
       <section className="space-y-5 rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="grid gap-4 md:grid-cols-2">
-          <TextField label="Project Name" required value={text("presProjectName")} onChange={(v) => set("presProjectName", v)} maxLength={LIMITS.projectName} />
-          <TextField label="Student Name" hint="As it should appear on your title slide." required value={text("presStudentName")} onChange={(v) => set("presStudentName", v)} maxLength={LIMITS.studentName} />
+          <TextField label={m.fields.presProjectName} required value={text("presProjectName")} onChange={(v) => set("presProjectName", v)} maxLength={LIMITS.projectName} />
+          <TextField
+            label={m.fields.presStudentName}
+            hint={t.studentHint}
+            required
+            value={text("presStudentName")}
+            onChange={(v) => set("presStudentName", v)}
+            maxLength={LIMITS.studentName}
+          />
         </div>
         <TextField
-          label="Project Tagline (optional)"
-          hint="One short line that sells your idea."
+          label={t.tagline}
+          hint={t.taglineHint}
           value={text("presTagline")}
           onChange={(v) => set("presTagline", v)}
           maxLength={LIMITS.tagline}
-          placeholder="e.g. Save smarter, one goal at a time."
+          placeholder={t.taglinePlaceholder}
         />
         <ChoiceGroup
-          label="Presentation Style"
+          label={m.fields.presStyle}
           required
-          options={PRESENTATION_STYLES.map((s) => ({ value: s, label: s, description: STYLE_HINTS[s] }))}
+          options={PRESENTATION_STYLES.map((s) => ({ value: s, label: m.s4.styleOptions[s].label, description: m.s4.styleOptions[s].hint }))}
           value={text("presStyle")}
           onChange={(v) => set("presStyle", v)}
         />
         <ChoiceGroup
-          label="Feature to Highlight"
-          hint="This feature gets the spotlight on the features slide and in your live demo."
+          label={m.fields.presHighlight}
+          hint={t.highlightHint}
           required
           options={featureOpts}
           value={text("presHighlight")}
           onChange={(v) => set("presHighlight", v)}
         />
         <ChoiceGroup
-          label="Technical Detail"
+          label={m.fields.presTechLevel}
           required
-          options={TECH_LEVELS.map((s) => ({ value: s, label: s, description: TECH_HINTS[s] }))}
+          options={TECH_LEVELS.map((s) => ({ value: s, label: m.s4.techOptions[s].label, description: m.s4.techOptions[s].hint }))}
           value={text("presTechLevel")}
           onChange={(v) => set("presTechLevel", v)}
         />
@@ -112,9 +106,11 @@ function SlideCard({ n, title, children }: { n: number; title: string; children:
   return (
     <section className={`${card} overflow-hidden`} aria-labelledby={`slide-${n}`}>
       <div className="flex items-center gap-3 border-b border-line bg-cream px-4 py-2.5 sm:px-5">
-        <span aria-hidden="true" className="font-display rounded-control bg-navy px-2 pt-1 text-lg leading-6 font-extrabold text-orange">{String(n).padStart(2, "0")}</span>
+        <span aria-hidden="true" className="font-display rounded-control bg-navy px-2 pt-1 text-lg leading-6 font-extrabold text-orange">
+          {String(n).padStart(2, "0")}
+        </span>
         <h2 id={`slide-${n}`} className="font-bold">
-          Slide {n} · {title}
+          {title}
         </h2>
       </div>
       <div className="space-y-4 p-4 sm:p-5">{children}</div>
@@ -123,61 +119,75 @@ function SlideCard({ n, title, children }: { n: number; title: string; children:
 }
 
 export function PresentationContentStep() {
-  const { data, set } = useStep();
-  const content: PresentationContent = effectiveContent(data);
+  const { m, locale } = useI18n();
+  const { data, setMany } = useStep();
+  const t = m.s4.content;
+  const content: PresentationContent = effectiveContent(data, locale);
   const hi = highlightIndex(data);
   const edited = Boolean(data.presContent);
+  const otherLanguage = edited && val(data, "presContentLang") && val(data, "presContentLang") !== locale;
 
   function update(mutator: (c: PresentationContent) => void) {
     const next = structuredClone(content);
     mutator(next);
-    set("presContent", next);
+    setMany({ presContent: next, presContentLang: locale });
   }
 
   function reset() {
-    if (window.confirm("Replace your edits with freshly generated content from your saved project?")) {
-      set("presContent", buildPresentationContent(data));
-    }
+    if (window.confirm(t.resetConfirm)) setMany({ presContent: buildPresentationContent(data, locale), presContentLang: locale });
   }
+
+  const slide = (i: number) => t.slide(i + 1, t.slides[i]);
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-navy-soft">
-          {edited ? "You have edited this content." : "Generated automatically from your saved project."} Keep every text short —
-          slides are for keywords, you do the talking.
+          {edited ? t.edited : t.generated} {t.keepShort}
         </p>
         <button type="button" className={btn.ghost} onClick={reset}>
-          Reset to generated content
+          {t.reset}
         </button>
       </div>
+      {otherLanguage && (
+        <p role="status" className="flex items-start gap-2 rounded-card border-2 border-orange bg-white p-4 text-sm">
+          <AlertIcon className="mt-0.5 size-5 shrink-0 text-orange-deep" />
+          {t.otherLanguage}
+        </p>
+      )}
 
-      <SlideCard n={1} title="Title">
+      <SlideCard n={1} title={slide(0)}>
         <dl className="grid gap-2 text-sm sm:grid-cols-3">
           <div>
-            <dt className="font-bold">Project</dt>
-            <dd>{content.title.projectName}</dd>
+            <dt className="font-bold">{t.project}</dt>
+            <dd dir="auto" className="text-start">
+              {content.title.projectName}
+            </dd>
           </div>
           <div>
-            <dt className="font-bold">Student</dt>
-            <dd>{content.title.studentName || "—"}</dd>
+            <dt className="font-bold">{t.student}</dt>
+            <dd dir="auto" className="text-start">
+              {content.title.studentName || "—"}
+            </dd>
           </div>
           <div>
-            <dt className="font-bold">Tagline</dt>
-            <dd>{content.title.tagline || "—"}</dd>
+            <dt className="font-bold">{t.tagline}</dt>
+            <dd dir="auto" className="text-start">
+              {content.title.tagline || "—"}
+            </dd>
           </div>
         </dl>
         <Link href="/session/4/presentation-preferences" className="text-sm font-semibold text-blue hover:underline">
-          Change in Presentation Preferences
+          {t.changeInPrefs}
         </Link>
       </SlideCard>
 
-      <SlideCard n={2} title="The Banking Problem">
-        <TextArea label="Problem" value={content.problem.problem} onChange={(v) => update((c) => void (c.problem.problem = v))} maxLength={LIMITS.problem} rows={3} />
-        <TextArea label="Target user" value={content.problem.targetUser} onChange={(v) => update((c) => void (c.problem.targetUser = v))} maxLength={LIMITS.targetUser} rows={2} />
+      <SlideCard n={2} title={slide(1)}>
+        <TextArea label={t.problem} value={content.problem.problem} onChange={(v) => update((c) => void (c.problem.problem = v))} maxLength={LIMITS.problem} rows={3} />
+        <TextArea label={t.targetUser} value={content.problem.targetUser} onChange={(v) => update((c) => void (c.problem.targetUser = v))} maxLength={LIMITS.targetUser} rows={2} />
         <TextArea
-          label="Why the problem matters (optional)"
-          hint="One sentence. Leave empty to hide it."
+          label={t.why}
+          hint={t.whyHint}
           value={content.problem.whyItMatters}
           onChange={(v) => update((c) => void (c.problem.whyItMatters = v))}
           maxLength={LIMITS.whyItMatters}
@@ -185,22 +195,17 @@ export function PresentationContentStep() {
         />
       </SlideCard>
 
-      <SlideCard n={3} title="Our Solution">
-        <TextArea label="Solution" value={content.solution.solution} onChange={(v) => update((c) => void (c.solution.solution = v))} maxLength={LIMITS.solution} rows={3} />
-        <TextArea label="Why it is useful" value={content.solution.whyUseful} onChange={(v) => update((c) => void (c.solution.whyUseful = v))} maxLength={LIMITS.whyUseful} rows={3} />
+      <SlideCard n={3} title={slide(2)}>
+        <TextArea label={t.solution} value={content.solution.solution} onChange={(v) => update((c) => void (c.solution.solution = v))} maxLength={LIMITS.solution} rows={3} />
+        <TextArea label={t.useful} value={content.solution.whyUseful} onChange={(v) => update((c) => void (c.solution.whyUseful = v))} maxLength={LIMITS.whyUseful} rows={3} />
       </SlideCard>
 
-      <SlideCard n={4} title="Main Features">
+      <SlideCard n={4} title={slide(3)}>
         {content.features.map((f, i) => (
           <div key={i} className={`grid gap-3 rounded-control p-3 md:grid-cols-[1fr_2fr] ${i === hi ? "border-2 border-orange bg-orange-soft" : "border border-line"}`}>
-            <TextField
-              label={`Feature ${i + 1} name${i === hi ? " (highlighted)" : ""}`}
-              value={f.name}
-              onChange={(v) => update((c) => void (c.features[i].name = v))}
-              maxLength={LIMITS.featureName}
-            />
+            <TextField label={t.featureName(i + 1, i === hi)} value={f.name} onChange={(v) => update((c) => void (c.features[i].name = v))} maxLength={LIMITS.featureName} />
             <TextArea
-              label="Short description"
+              label={t.featureDescription}
               value={f.description}
               onChange={(v) => update((c) => void (c.features[i].description = v))}
               maxLength={LIMITS.featureDescription}
@@ -210,9 +215,9 @@ export function PresentationContentStep() {
         ))}
       </SlideCard>
 
-      <SlideCard n={5} title="How the Application Works">
+      <SlideCard n={5} title={slide(4)}>
         <TextArea
-          label="Pages (one per line, max 4)"
+          label={t.pages}
           value={content.howItWorks.pages.join("\n")}
           onChange={(v) => update((c) => void (c.howItWorks.pages = lines(v).slice(0, LIMITS.maxPages).map((p) => p.slice(0, LIMITS.page))))}
           rows={4}
@@ -224,37 +229,37 @@ export function PresentationContentStep() {
         </div>
       </SlideCard>
 
-      <SlideCard n={6} title="Live Demo">
+      <SlideCard n={6} title={slide(5)}>
         <p className="text-sm">
-          <strong>Live URL:</strong>{" "}
+          <strong>{t.liveUrl}</strong>{" "}
           {content.demo.url ? (
-            <a href={content.demo.url} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-blue hover:underline">
+            <a href={content.demo.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="break-all font-semibold text-blue hover:underline">
               {content.demo.url}
             </a>
           ) : (
             <span className="text-danger">
-              Not saved — add it in <Link href="/session/3/launch" className="font-semibold underline">Session 3 · Launch</Link>. The QR code needs it.
+              <Rich text={t.noUrl} />
             </span>
           )}
         </p>
         <TextArea
-          label="What you will demonstrate (one step per line, max 5)"
+          label={t.demo}
           value={content.demo.steps.join("\n")}
           onChange={(v) => update((c) => void (c.demo.steps = lines(v).slice(0, LIMITS.maxDemoSteps).map((s) => s.slice(0, LIMITS.demoStep))))}
           rows={5}
         />
       </SlideCard>
 
-      <SlideCard n={7} title="AI in My Development Process">
+      <SlideCard n={7} title={slide(6)}>
         <div className="grid gap-3 md:grid-cols-2">
           <TextArea
-            label="ChatGPT helped me… (one per line)"
+            label={t.chatgpt}
             value={content.ai.chatgpt.join("\n")}
             onChange={(v) => update((c) => void (c.ai.chatgpt = lines(v).slice(0, LIMITS.maxAiBullets).map((s) => s.slice(0, LIMITS.aiBullet))))}
             rows={4}
           />
           <TextArea
-            label="Codex helped me… (one per line)"
+            label={t.codex}
             value={content.ai.codex.join("\n")}
             onChange={(v) => update((c) => void (c.ai.codex = lines(v).slice(0, LIMITS.maxAiBullets).map((s) => s.slice(0, LIMITS.aiBullet))))}
             rows={4}
@@ -274,12 +279,15 @@ function filenameFrom(header: string | null): string {
 }
 
 export function GeneratePptx() {
+  const { m, locale } = useI18n();
   const { data } = useStep();
   const router = useRouter();
+  const t = m.s4.generate;
   const [state, setState] = useState<"idle" | "working" | "done" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const generatedAt = val(data, "presentationGeneratedAt");
-  const content = effectiveContent(data);
+  const content = effectiveContent(data, locale);
+  const styleLabel = m.s4.styleOptions[val(data, "presStyle") || "Professional"]?.label ?? val(data, "presStyle");
 
   async function generate() {
     setState("working");
@@ -288,7 +296,7 @@ export function GeneratePptx() {
       const res = await fetch("/api/presentation", { method: "GET", cache: "no-store" });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? "The presentation could not be generated.");
+        throw new Error(body?.error ?? t.failed);
       }
       const blob = await res.blob();
       const href = URL.createObjectURL(blob);
@@ -300,66 +308,57 @@ export function GeneratePptx() {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(href), 10_000);
       setState("done");
-      setMessage(`Downloaded ${a.download}`);
+      setMessage(t.downloaded(a.download));
       router.refresh();
     } catch (err) {
       setState("error");
-      setMessage(err instanceof Error ? err.message : "The presentation could not be generated.");
+      setMessage(err instanceof Error ? err.message : t.failed);
     }
   }
-
-  const slides = [
-    "Title",
-    "The Banking Problem",
-    "Our Solution",
-    "Main Features",
-    "How the Application Works",
-    "Live Demo (with QR code)",
-    "AI in My Development Process",
-  ];
 
   return (
     <>
       <section className="bg-gradient-navy relative overflow-hidden rounded-card p-5 text-white shadow-card sm:p-6">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/chevron-solid.png" alt="" aria-hidden="true" className="pointer-events-none absolute -right-4 -bottom-6 hidden h-40 opacity-90 sm:block" />
-        <h2 className="text-xl font-bold">{content.title.projectName}</h2>
-        <p className="mt-1 text-white/80">
-          {content.title.studentName} · {val(data, "presStyle") || "Professional"} style · highlight:{" "}
-          {content.features[highlightIndex(data)]?.name}
-        </p>
-        <ol className="mt-4 grid gap-1.5 text-sm sm:grid-cols-2 sm:pr-40">
-          {slides.map((s, i) => (
+        <img
+          src="/brand/chevron-solid.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute -end-4 -bottom-6 hidden h-40 opacity-90 sm:block rtl:-scale-x-100"
+        />
+        <h2 dir="auto" className="text-start text-xl font-bold">
+          {content.title.projectName}
+        </h2>
+        <p className="mt-1 text-white/80">{t.meta(content.title.studentName, styleLabel, content.features[highlightIndex(data)]?.name ?? "")}</p>
+        <ol className="mt-4 grid gap-1.5 text-sm sm:grid-cols-2 sm:pe-40">
+          {t.slides.map((s, i) => (
             <li key={s} className="flex gap-2">
               <span className="font-display font-bold text-orange">{String(i + 1).padStart(2, "0")}</span> {s}
             </li>
           ))}
         </ol>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
+        <p className="mt-4 text-sm text-white/75">{t.languageNote}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" className={btn.primary} onClick={generate} disabled={state === "working"}>
             <DownloadIcon className="size-4" />
-            {state === "working" ? "Generating…" : generatedAt ? "Generate & download again" : "Generate & Download PowerPoint"}
+            {state === "working" ? t.working : generatedAt ? t.again : t.button}
           </button>
           <p role="status" aria-live="polite" className="text-sm text-white/90">
-            {state === "working" ? "Building your slides…" : message}
+            {state === "working" ? t.building : message}
           </p>
         </div>
       </section>
 
       {state === "error" && (
         <p role="alert" className="flex items-start gap-2 rounded-card border-2 border-danger bg-white p-4 text-sm font-medium text-danger">
-          <AlertIcon className="mt-0.5 size-5 shrink-0" /> {message} Please try again. If it keeps failing, tell your instructor.
+          <AlertIcon className="mt-0.5 size-5 shrink-0" /> {message} {t.failedSuffix}
         </p>
       )}
 
       {!content.demo.url && (
         <InfoCard tone="orange">
           <p>
-            No live URL is saved yet, so the demo slide will not have a QR code.{" "}
-            <Link href="/session/3/launch" className="font-semibold text-blue hover:underline">
-              Add your Vercel URL
-            </Link>
-            .
+            <Rich text={t.noUrl} />
           </p>
         </InfoCard>
       )}
@@ -367,18 +366,14 @@ export function GeneratePptx() {
       <InfoCard>
         {generatedAt ? (
           <p className="flex items-center gap-2">
-            <CheckCircleIcon className="size-5 text-navy" />
-            Last generated on {new Date(generatedAt).toLocaleString()}. Changed something? Generate it again.
+            <CheckCircleIcon className="size-5 shrink-0 text-navy" />
+            <span suppressHydrationWarning>{t.lastGenerated(formatDateTime(generatedAt, locale))}</span>
           </p>
         ) : (
-          <p>Open the downloaded file in PowerPoint, Keynote or Google Slides and check every slide before presenting.</p>
+          <p>{t.openCheck}</p>
         )}
         <p className="mt-2 text-sm text-navy-soft">
-          Want to change the text? Edit it in{" "}
-          <Link href="/session/4/presentation-content" className="font-semibold text-blue hover:underline">
-            Presentation Content
-          </Link>{" "}
-          and generate again.
+          <Rich text={t.editHint} />
         </p>
       </InfoCard>
     </>
@@ -387,12 +382,14 @@ export function GeneratePptx() {
 
 // 4 -------------------------------------------------------------------------
 export function Practice() {
+  const { m, locale, prompts } = useI18n();
   const { data, list, set } = useStep();
-  const guide = practiceGuide(data);
-  const questions = judgeQuestions(data);
+  const t = m.s4.practice;
+  const guide = practiceGuide(data, locale);
+  const questions = judgeQuestions(data, locale);
   return (
     <>
-      <InfoCard title="Your practice guide">
+      <InfoCard title={t.guide}>
         <ol className="space-y-3">
           {guide.map((g, i) => (
             <li key={g.title} className="flex gap-3">
@@ -408,15 +405,15 @@ export function Practice() {
         </ol>
       </InfoCard>
 
-      <InfoCard title="Possible judge questions">
-        <p className="mb-3 text-sm text-navy-soft">Say your answer out loud first, then open the hint.</p>
+      <InfoCard title={t.questions}>
+        <p className="mb-3 text-sm text-navy-soft">{t.questionsIntro}</p>
         <ul className="space-y-2">
           {questions.map((q) => (
             <li key={q.question}>
               <details className="rounded-control border border-line p-3 open:bg-sage-soft">
                 <summary className="cursor-pointer font-semibold break-words">{q.question}</summary>
                 <p className="mt-2 break-words text-sm">
-                  <strong>Hint:</strong> {q.hint}
+                  <strong>{t.hint}</strong> {q.hint}
                 </p>
               </details>
             </li>
@@ -424,27 +421,22 @@ export function Practice() {
         </ul>
       </InfoCard>
 
-      <PromptCard
-        code="S4-A"
-        title="Optional: Rehearse with a ChatGPT Judge"
-        description="ChatGPT plays a competition judge, asks you one question at a time and gives feedback on your answers."
-        prompt={promptS4A(data)}
-        tool="chatgpt"
-        destination="Paste this into a NEW ChatGPT conversation and answer as if you were on stage."
-      />
+      <PromptCard code="S4-A" title={t.promptTitle} description={t.promptDescription} prompt={prompts.S4A(data)} tool="chatgpt" destination={t.destination} />
 
-      <Checklist legend="Practice checklist" items={CHECKLISTS.practice} value={list("practiceChecklist")} onChange={(v) => set("practiceChecklist", v)} />
+      <Checklist legend={t.checklist} items={checklistItems("practice", m)} value={list("practiceChecklist")} onChange={(v) => set("practiceChecklist", v)} />
     </>
   );
 }
 
 // 5 -------------------------------------------------------------------------
 export function Submit() {
+  const { m, locale } = useI18n();
   const { data, extras } = useStep();
   const router = useRouter();
+  const t = m.s4.submit;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const content = effectiveContent(data);
+  const content = effectiveContent(data, locale);
   const url = val(data, "vercelUrl");
   const generatedAt = val(data, "presentationGeneratedAt");
 
@@ -454,19 +446,25 @@ export function Submit() {
     const res = await submitProjectAction().catch(() => null);
     setBusy(false);
     if (res?.ok) router.refresh();
-    else setError(res && "error" in res ? res.error : "Submission failed. Check your connection and try again.");
+    else setError(res && "error" in res ? res.error : t.failed);
   }
 
+  const own = (text: string) => (
+    <span dir="auto" className="block text-start">
+      {text}
+    </span>
+  );
+
   const rows: [string, React.ReactNode][] = [
-    ["Student", content.title.studentName || extras.displayName],
-    ["Project Name", content.title.projectName],
-    ["Problem", val(data, "bankingProblem") || "—"],
-    ["Solution", val(data, "solution") || "—"],
+    [t.student, own(content.title.studentName || extras.displayName)],
+    [t.projectName, own(content.title.projectName)],
+    [t.problem, own(val(data, "bankingProblem") || "—")],
+    [t.solution, own(val(data, "solution") || "—")],
     [
-      "3 Main Features",
-      <ol key="f" className="list-decimal space-y-0.5 pl-5">
+      t.features,
+      <ol key="f" className="list-decimal space-y-0.5 ps-5">
         {content.features.map((f, i) => (
-          <li key={i}>
+          <li key={i} dir="auto" className="text-start">
             <strong>{f.name}</strong>
             {f.description ? ` — ${f.description}` : ""}
           </li>
@@ -474,16 +472,26 @@ export function Submit() {
       </ol>,
     ],
     [
-      "Live Project URL",
+      t.url,
       url ? (
-        <a key="u" href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 break-all font-semibold text-blue hover:underline">
+        <a
+          key="u"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          dir="ltr"
+          className="inline-flex items-center gap-1 break-all font-semibold text-blue hover:underline"
+        >
           {url} <ExternalIcon className="size-3.5 shrink-0" />
         </a>
       ) : (
-        <span className="text-danger">Not saved</span>
+        <span className="text-danger">{t.notSaved}</span>
       ),
     ],
-    ["Presentation Generated", generatedAt ? `Yes — ${new Date(generatedAt).toLocaleString()}` : <span className="text-danger">Not yet</span>],
+    [
+      t.generated,
+      generatedAt ? <span suppressHydrationWarning>{t.yes(formatDateTime(generatedAt, locale))}</span> : <span className="text-danger">{t.notYet}</span>,
+    ],
   ];
 
   return (
@@ -494,15 +502,13 @@ export function Submit() {
           <img src="/brand/mascot-flag.png" alt="" aria-hidden="true" className="h-28 w-auto self-center sm:h-32" />
           <div>
             <p className="flex flex-wrap items-center gap-2">
-              <StatusBadge onDark status="completed" label="Submitted" />
-              {extras.updatedAfterSubmission && <StatusBadge onDark status="in-progress" label="Updated after submission" />}
+              <StatusBadge onDark status="completed" label={m.status.submitted} />
+              {extras.updatedAfterSubmission && <StatusBadge onDark status="in-progress" label={m.status.updatedAfterSubmission} />}
             </p>
-            <h2 className="mt-2 text-2xl font-bold">Well done — your project is submitted!</h2>
-            <p className="mt-1 text-white/85">
-              Submitted on {new Date(extras.submittedAt).toLocaleString()}.
-              {extras.updatedAfterSubmission
-                ? " You changed your project after submitting — submit again so the judges see the latest version."
-                : " You can still reopen any step; if you change something, submit again."}
+            <h2 className="mt-2 text-2xl font-bold">{t.title}</h2>
+            <p className="mt-1 text-white/85" suppressHydrationWarning>
+              {t.submittedOn(formatDateTime(extras.submittedAt, locale))}
+              {extras.updatedAfterSubmission ? t.updatedNote : t.reopenNote}
             </p>
           </div>
         </section>
@@ -510,7 +516,7 @@ export function Submit() {
 
       <section className={`${card} p-4 sm:p-5`} aria-labelledby="summary-title">
         <h2 id="summary-title" className="mb-3 text-lg font-bold">
-          Final summary
+          {t.summary}
         </h2>
         <dl className="divide-y divide-line">
           {rows.map(([label, value]) => (
@@ -520,16 +526,16 @@ export function Submit() {
             </div>
           ))}
           <div className="grid gap-1 py-2.5 sm:grid-cols-[12rem_1fr] sm:gap-4">
-            <dt className="text-sm font-bold text-navy-soft">Course Progress</dt>
+            <dt className="text-sm font-bold text-navy-soft">{t.progress}</dt>
             <dd>
-              <ProgressBar percent={extras.percent} label={`${extras.completedSteps} of ${extras.totalSteps} steps`} />
+              <ProgressBar percent={extras.percent} label={t.stepsProgress(extras.completedSteps, extras.totalSteps)} />
             </dd>
           </div>
         </dl>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" onClick={submit} disabled={busy} className={btn.primary}>
             <CheckCircleIcon className="size-4" />
-            {busy ? "Submitting…" : extras.submittedAt ? "Submit again" : "Submit My Project"}
+            {busy ? t.submitting : extras.submittedAt ? t.again : t.submit}
           </button>
           {error && (
             <p role="alert" className="text-sm font-semibold text-danger">

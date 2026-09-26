@@ -2,53 +2,56 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { BANKING_PROBLEMS, CARD_STYLES, CHECKLISTS, DESIGN_STYLES, DESIGN_THEMES, chosenProblemText } from "@/lib/course";
+import { BANKING_PROBLEMS, CARD_STYLES, checklistItems, chosenProblemText, DESIGN_STYLES, DESIGN_THEMES } from "@/lib/course";
 import { extractApis, extractPages, extractTables, parseIdea, structurePlan } from "@/lib/parsers";
-import { MISSING } from "@/lib/prompts/common";
-import { promptS1A, promptS1B, promptS1C, promptS1D, promptS1E, promptS1F, promptS1G } from "@/lib/prompts/session1";
 import { val } from "@/lib/project-data";
 import { Checklist } from "../Checklist";
 import { ChoiceGroup, TextArea, TextField } from "../FormField";
+import { useI18n } from "../I18nProvider";
 import { CheckIcon, WandIcon } from "../icons";
 import { HowTo, InfoCard } from "../InfoCard";
 import { ProjectSummaryCard } from "../ProjectSummaryCard";
 import { PromptCard } from "../PromptCard";
+import { Rich } from "../Rich";
 import { btn } from "../ui";
 import { useStep } from "./StepContext";
 
-const SAME_CHAT = "Paste this into the SAME ChatGPT conversation you used in Step 1.2.";
-
 // 1.1 -----------------------------------------------------------------------
 export function ChooseProblem() {
+  const { m } = useI18n();
   const { text, set } = useStep();
+  const t = m.s1.choose;
   const choice = text("problemChoice");
+  const options = BANKING_PROBLEMS.map((id) => {
+    const p = id === "other" ? m.course.otherProblem : m.course.problems[id];
+    return { value: id, label: p.title, description: p.description };
+  });
   return (
     <>
       <ChoiceGroup
-        label="Which banking problem do you want to solve?"
-        hint="Pick the one you find most interesting. You will discuss and improve it with ChatGPT in the next step."
+        label={t.label}
+        hint={t.hint}
         required
-        options={BANKING_PROBLEMS.map((p) => ({ value: p.id, label: p.title, description: p.description }))}
+        options={options}
         value={choice}
         onChange={(v) => set("problemChoice", v)}
         columns="sm:grid-cols-2 lg:grid-cols-3"
       />
       {choice === "other" && (
         <TextArea
-          label="Describe your own banking problem"
-          hint="One or two sentences: who has the problem and what is difficult for them?"
+          label={t.customLabel}
+          hint={t.customHint}
           required
           value={text("customProblem")}
           onChange={(v) => set("customProblem", v)}
           maxLength={600}
           rows={3}
-          placeholder="e.g. Young employees find it hard to split shared bills with friends and keep track of who paid."
+          placeholder={t.customPlaceholder}
         />
       )}
       <InfoCard tone="sage">
         <p>
-          <strong>Tip:</strong> It doesn&apos;t need to be perfect. A small, clear problem is better than a big one — you
-          only have four sessions to plan, build, test and present.
+          <Rich text={t.tip} />
         </p>
       </InfoCard>
     </>
@@ -57,34 +60,27 @@ export function ChooseProblem() {
 
 // 1.2 -----------------------------------------------------------------------
 export function DiscussProblem() {
+  const { m, prompts } = useI18n();
   const { data } = useStep();
-  const prompt = promptS1A(data);
+  const t = m.s1.discuss;
   return (
     <>
-      <InfoCard title="Your chosen problem">
-        <p className="break-words">{chosenProblemText(data) || <em>No problem chosen yet.</em>}</p>
+      <InfoCard title={t.chosen}>
+        <p dir="auto" className="break-words text-start">
+          {chosenProblemText(data, m) || <em>{t.noneChosen}</em>}
+        </p>
         <Link href="/session/1/choose-problem" className="mt-2 inline-block text-sm font-semibold text-blue hover:underline">
-          Change problem
+          {t.change}
         </Link>
       </InfoCard>
-      <HowTo
-        steps={[
-          <>Open ChatGPT and start a <strong>new conversation</strong>.</>,
-          <>Copy the prompt below and paste it into the chat.</>,
-          <>Answer ChatGPT&apos;s questions. Discuss the problem, target user, solution and 3 features until you are satisfied.</>,
-          <>
-            <strong>Keep this conversation open.</strong> You will use the same chat in Steps 1.3, 2.1 and 2.2.
-          </>,
-        ]}
-      />
+      <HowTo title={m.howTo} steps={t.howTo} />
       <PromptCard
         code="S1-A"
-        title="Discuss the Problem"
-        description="Asks ChatGPT to be your thinking partner — to discuss and improve your idea, not to decide everything for you."
-        prompt={prompt}
+        title={t.promptTitle}
+        description={t.promptDescription}
+        prompt={prompts.S1A(data)}
         tool="chatgpt"
-        destination="Paste this into a NEW ChatGPT conversation. Keep that conversation for the next steps."
-        missingContext={prompt.includes(MISSING)}
+        destination={m.prompt.newChat}
       />
     </>
   );
@@ -92,18 +88,20 @@ export function DiscussProblem() {
 
 // 1.3 -----------------------------------------------------------------------
 const IDEA_FIELDS = [
-  { key: "projectName", label: "Project Name", max: 80, rows: 0, hint: "Short and memorable." },
-  { key: "bankingProblem", label: "Banking Problem", max: 2000, rows: 3 },
-  { key: "targetUser", label: "Target User", max: 1000, rows: 2 },
-  { key: "solution", label: "Proposed Solution", max: 2000, rows: 3 },
-  { key: "feature1", label: "Main Feature 1", max: 800, rows: 2, hint: "Name + one short explanation." },
-  { key: "feature2", label: "Main Feature 2", max: 800, rows: 2, hint: "Name + one short explanation." },
-  { key: "feature3", label: "Main Feature 3", max: 800, rows: 2, hint: "Name + one short explanation." },
-  { key: "whyUseful", label: "Why Is It Useful?", max: 1500, rows: 3 },
+  { key: "projectName", rows: 0, max: 80, hint: "name" },
+  { key: "bankingProblem", rows: 3, max: 2000 },
+  { key: "targetUser", rows: 2, max: 1000 },
+  { key: "solution", rows: 3, max: 2000 },
+  { key: "feature1", rows: 2, max: 800, hint: "feature" },
+  { key: "feature2", rows: 2, max: 800, hint: "feature" },
+  { key: "feature3", rows: 2, max: 800, hint: "feature" },
+  { key: "whyUseful", rows: 3, max: 1500 },
 ] as const;
 
 export function FinalIdea() {
+  const { m, prompts } = useI18n();
   const { text, setMany, set } = useStep();
+  const t = m.s1.idea;
   const [paste, setPaste] = useState("");
   const [fillMessage, setFillMessage] = useState<string | null>(null);
 
@@ -111,38 +109,32 @@ export function FinalIdea() {
     const parsed = parseIdea(paste);
     const count = Object.keys(parsed).length;
     if (!count) {
-      setFillMessage("We couldn't recognise the format. Make sure you pasted ChatGPT's full “PROJECT IDEA” answer, or fill the fields by hand.");
+      setFillMessage(t.notRecognised);
       return;
     }
     setMany(parsed);
-    setFillMessage(`Filled ${count} of 8 fields. Please read them and fix anything that isn't right.`);
+    setFillMessage(t.filled(count));
   }
 
   return (
     <>
       <PromptCard
         code="S1-B"
-        title="Structure the Final Idea"
-        description="Turns the decisions from your discussion into a clean, structured project idea."
-        prompt={promptS1B()}
+        title={t.promptTitle}
+        description={t.promptDescription}
+        prompt={prompts.S1B()}
         tool="chatgpt"
-        destination={SAME_CHAT}
+        destination={m.prompt.sameChat}
       />
 
-      <InfoCard title="Save ChatGPT's answer">
+      <InfoCard title={t.saveTitle}>
         <p className="mb-3 text-navy-soft">
-          Paste ChatGPT&apos;s whole answer here and press <strong>Fill the fields</strong> — or type each field yourself below.
+          <Rich text={t.saveIntro} />
         </p>
-        <TextArea
-          label="ChatGPT's answer (optional helper)"
-          value={paste}
-          onChange={setPaste}
-          rows={5}
-          placeholder={"PROJECT IDEA\n\nBanking Problem:\n…"}
-        />
+        <TextArea label={t.pasteLabel} value={paste} onChange={setPaste} rows={5} placeholder={t.pastePlaceholder} />
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <button type="button" className={btn.secondary} onClick={autoFill} disabled={!paste.trim()}>
-            <WandIcon className="size-4" /> Fill the fields
+            <WandIcon className="size-4" /> {t.fill}
           </button>
           {fillMessage && (
             <p role="status" className="text-sm font-medium">
@@ -154,24 +146,25 @@ export function FinalIdea() {
 
       <section aria-labelledby="idea-heading" className="space-y-4 rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
         <h2 id="idea-heading" className="text-lg font-bold">
-          Your final project idea
+          {t.sectionTitle}
         </h2>
-        {IDEA_FIELDS.map((f) =>
-          f.rows === 0 ? (
-            <TextField key={f.key} label={f.label} hint={f.hint} required value={text(f.key)} onChange={(v) => set(f.key, v)} maxLength={f.max} />
+        {IDEA_FIELDS.map((f) => {
+          const hint = "hint" in f ? (f.hint === "name" ? t.nameHint : t.featureHint) : undefined;
+          return f.rows === 0 ? (
+            <TextField key={f.key} label={m.fields[f.key]} hint={hint} required value={text(f.key)} onChange={(v) => set(f.key, v)} maxLength={f.max} />
           ) : (
             <TextArea
               key={f.key}
-              label={f.label}
-              hint={"hint" in f ? f.hint : undefined}
+              label={m.fields[f.key]}
+              hint={hint}
               required
               value={text(f.key)}
               onChange={(v) => set(f.key, v)}
               maxLength={f.max}
               rows={f.rows}
             />
-          ),
-        )}
+          );
+        })}
       </section>
     </>
   );
@@ -179,27 +172,20 @@ export function FinalIdea() {
 
 // 2.1 -----------------------------------------------------------------------
 export function DiscussPlan() {
+  const { m, prompts } = useI18n();
   const { data } = useStep();
-  const prompt = promptS1C(data);
+  const t = m.s1.discussPlan;
   return (
     <>
-      <ProjectSummaryCard data={data} editHref="/session/1/final-idea" title="Your saved idea" />
-      <HowTo
-        steps={[
-          <>Copy the prompt below. It already contains your full final idea.</>,
-          <>Paste it into your ChatGPT conversation.</>,
-          <>Discuss the 3–4 pages, the data, the database tables, the APIs and the build order.</>,
-          <>If ChatGPT suggests simplifying, decide together — keep the project small and complete.</>,
-        ]}
-      />
+      <ProjectSummaryCard data={data} editHref="/session/1/final-idea" title={m.summary.savedIdea} />
+      <HowTo title={m.howTo} steps={t.howTo} />
       <PromptCard
         code="S1-C"
-        title="Discuss the Project Plan"
-        description="Plans a simple full-stack MVP with no more than 3–4 pages, using your saved idea."
-        prompt={prompt}
+        title={t.promptTitle}
+        description={t.promptDescription}
+        prompt={prompts.S1C(data)}
         tool="chatgpt"
-        destination="Paste this into the same ChatGPT conversation (the prompt includes your whole idea, so a new chat also works)."
-        missingContext={prompt.includes(MISSING)}
+        destination={t.destination}
       />
     </>
   );
@@ -207,7 +193,9 @@ export function DiscussPlan() {
 
 // 2.2 -----------------------------------------------------------------------
 export function ProjectPlan() {
+  const { m, prompts } = useI18n();
   const { text, set, setMany } = useStep();
+  const t = m.s1.plan;
   const plan = text("projectPlan");
   const pages = extractPages(plan);
   const tables = extractTables(plan);
@@ -216,48 +204,36 @@ export function ProjectPlan() {
 
   return (
     <>
-      <PromptCard
-        code="S1-D"
-        title="Generate Structured Final Project Plan"
-        description="Asks ChatGPT for your FINAL PROJECT PLAN in one exact structure that later prompts can reuse."
-        prompt={promptS1D()}
-        tool="chatgpt"
-        destination="Paste this into the same ChatGPT conversation where you discussed the plan (Step 2.1)."
-      />
+      <PromptCard code="S1-D" title={t.promptTitle} description={t.promptDescription} prompt={prompts.S1D()} tool="chatgpt" destination={t.destination} />
       <section className="space-y-3 rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
         <TextArea
-          label="Your FINAL PROJECT PLAN"
-          hint="Paste ChatGPT's complete answer, starting with “# PROJECT PLAN”."
+          label={t.label}
+          hint={t.hint}
           required
           value={plan}
           onChange={(v) => set("projectPlan", v)}
           maxLength={30000}
           rows={16}
-          placeholder={"# PROJECT PLAN\n\n## Project\nProject Name: …"}
+          placeholder={t.placeholder}
         />
         {plan.length > 80 && (
           <p role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-control bg-sage-soft px-3 py-2 text-sm">
-            <span className="font-bold">We found in your plan:</span>
+            <span className="font-bold">{t.found}</span>
             <span>
-              <CheckIcon className="mr-1 inline size-4" />
-              {pages.length} page{pages.length === 1 ? "" : "s"}
-              {pages.length ? ` (${pages.map((p) => p.name).join(", ")})` : ""}
+              <CheckIcon className="me-1 inline size-4" />
+              <bdi>{t.pages(pages.length, pages.map((p) => p.name).join(", "))}</bdi>
             </span>
             <span>
-              <CheckIcon className="mr-1 inline size-4" />
-              {tables.length} table{tables.length === 1 ? "" : "s"}
+              <CheckIcon className="me-1 inline size-4" />
+              {t.tables(tables.length)}
             </span>
             <span>
-              <CheckIcon className="mr-1 inline size-4" />
-              {apis.length} API endpoint{apis.length === 1 ? "" : "s"}
+              <CheckIcon className="me-1 inline size-4" />
+              {t.apis(apis.length)}
             </span>
           </p>
         )}
-        {plan.length > 80 && pages.length > 4 && (
-          <p className="text-sm font-semibold text-danger">
-            Your plan has more than 4 pages. Ask ChatGPT to simplify it to 3–4 pages so you can finish in time.
-          </p>
-        )}
+        {plan.length > 80 && pages.length > 4 && <p className="text-sm font-semibold text-danger">{t.tooManyPages}</p>}
       </section>
 
       <details
@@ -265,24 +241,18 @@ export function ProjectPlan() {
         onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
         className="rounded-card border border-line bg-white p-4 shadow-card sm:p-5"
       >
-        <summary className="cursor-pointer text-lg font-bold">Optional: quick summary of your plan</summary>
+        <summary className="cursor-pointer text-lg font-bold">{t.optionalTitle}</summary>
         <p className="mt-2 text-sm text-navy-soft">
-          These short lists are used on your final presentation. Press <strong>Auto-fill from my plan</strong> — you don&apos;t need
-          to type them again.
+          <Rich text={t.optionalIntro} />
         </p>
-        <button
-          type="button"
-          className={`${btn.secondary} mt-3`}
-          disabled={plan.length < 80}
-          onClick={() => setMany(structurePlan(plan))}
-        >
-          <WandIcon className="size-4" /> Auto-fill from my plan
+        <button type="button" className={`${btn.secondary} mt-3`} disabled={plan.length < 80} onClick={() => setMany(structurePlan(plan))}>
+          <WandIcon className="size-4" /> {t.autoFill}
         </button>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <TextArea label="Pages (one per line)" value={text("planPages")} onChange={(v) => set("planPages", v)} rows={4} maxLength={5000} />
-          <TextArea label="Data needed" value={text("planData")} onChange={(v) => set("planData", v)} rows={4} maxLength={5000} />
-          <TextArea label="Database tables (one per line)" value={text("planTables")} onChange={(v) => set("planTables", v)} rows={4} maxLength={5000} />
-          <TextArea label="API endpoints (one per line)" value={text("planApis")} onChange={(v) => set("planApis", v)} rows={4} maxLength={5000} />
+          <TextArea label={t.pagesLabel} value={text("planPages")} onChange={(v) => set("planPages", v)} rows={4} maxLength={5000} />
+          <TextArea label={t.dataLabel} value={text("planData")} onChange={(v) => set("planData", v)} rows={4} maxLength={5000} />
+          <TextArea label={t.tablesLabel} value={text("planTables")} onChange={(v) => set("planTables", v)} rows={4} maxLength={5000} />
+          <TextArea label={t.apisLabel} value={text("planApis")} onChange={(v) => set("planApis", v)} rows={4} maxLength={5000} />
         </div>
       </details>
     </>
@@ -291,113 +261,94 @@ export function ProjectPlan() {
 
 // 2.3 -----------------------------------------------------------------------
 export function Design() {
+  const { m, prompts } = useI18n();
   const { text, set, data } = useStep();
+  const t = m.s1.design;
   const [showFinal, setShowFinal] = useState(Boolean(val(data, "uiSpec")));
-  const promptE = promptS1E(data);
+  const opts = (values: readonly string[], labels: Record<string, string>) => values.map((v) => ({ value: v, label: labels[v] ?? v }));
 
   return (
     <>
       <section aria-labelledby="prefs" className="space-y-5 rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
         <h2 id="prefs" className="text-lg font-bold">
-          Part A · Your design preferences
+          {t.partA}
         </h2>
         <ChoiceGroup
-          label="Application appearance"
+          label={m.fields.designStyle}
           required
-          options={DESIGN_STYLES.map((s) => ({ value: s, label: s }))}
+          options={opts(DESIGN_STYLES, m.course.designStyles)}
           value={text("designStyle")}
           onChange={(v) => set("designStyle", v)}
           columns="grid-cols-2 sm:grid-cols-3"
         />
         {text("designStyle") === "Custom" && (
           <TextField
-            label="Describe your custom style"
+            label={t.customLabel}
             value={text("designStyleCustom")}
             onChange={(v) => set("designStyleCustom", v)}
             maxLength={300}
-            placeholder="e.g. Calm and friendly, inspired by Qatari desert colours"
+            placeholder={t.customPlaceholder}
           />
         )}
         <ChoiceGroup
-          label="Theme"
+          label={m.fields.designTheme}
           required
-          options={DESIGN_THEMES.map((s) => ({ value: s, label: s }))}
+          options={opts(DESIGN_THEMES, m.course.themes)}
           value={text("designTheme")}
           onChange={(v) => set("designTheme", v)}
           columns="grid-cols-2 sm:grid-cols-3"
         />
-        <TextField
-          label="Preferred colors (optional)"
-          value={text("designColors")}
-          onChange={(v) => set("designColors", v)}
-          maxLength={200}
-          placeholder="e.g. dark green and gold"
-        />
+        <TextField label={t.colors} value={text("designColors")} onChange={(v) => set("designColors", v)} maxLength={200} placeholder={t.colorsPlaceholder} />
         <ChoiceGroup
-          label="Card style"
+          label={m.fields.designCardStyle}
           required
-          options={CARD_STYLES.map((s) => ({ value: s, label: s }))}
+          options={opts(CARD_STYLES, m.course.cardStyles)}
           value={text("designCardStyle")}
           onChange={(v) => set("designCardStyle", v)}
           columns="grid-cols-2 lg:grid-cols-4"
         />
         <TextArea
-          label="Dashboard priority"
-          hint="What should the user see first on the main page?"
+          label={t.priority}
+          hint={t.priorityHint}
           value={text("designDashboardPriority")}
           onChange={(v) => set("designDashboardPriority", v)}
           maxLength={600}
           rows={2}
         />
-        <TextArea
-          label="Special design request (optional)"
-          value={text("designSpecialRequest")}
-          onChange={(v) => set("designSpecialRequest", v)}
-          maxLength={600}
-          rows={2}
-        />
+        <TextArea label={t.special} value={text("designSpecialRequest")} onChange={(v) => set("designSpecialRequest", v)} maxLength={600} rows={2} />
       </section>
 
       <PromptCard
         code="S1-E"
-        title="Design Your UI"
-        description="Sends your idea, full project plan and design preferences, and asks for a practical UI design specification. It updates as you change your preferences."
-        prompt={promptE}
+        title={t.promptETitle}
+        description={t.promptEDescription}
+        prompt={prompts.S1E(data)}
         tool="chatgpt"
-        destination="Paste this into your ChatGPT conversation. Discuss and refine the design until you are happy with it."
-        missingContext={promptE.includes(MISSING)}
+        destination={t.promptEDestination}
       />
 
       <section aria-labelledby="final-ui" className="space-y-4 rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
         <h2 id="final-ui" className="text-lg font-bold">
-          Part B · Final UI specification
+          {t.partB}
         </h2>
         {!showFinal ? (
           <div>
-            <p className="mb-3 text-navy-soft">When you have finished discussing the design with ChatGPT:</p>
+            <p className="mb-3 text-navy-soft">{t.whenDone}</p>
             <button type="button" className={btn.secondary} onClick={() => setShowFinal(true)}>
-              <WandIcon className="size-4" /> Structure Final UI Specification
+              <WandIcon className="size-4" /> {t.structure}
             </button>
           </div>
         ) : (
           <>
             <PromptCard
               code="S1-F"
-              title="Structure Final UI Specification"
-              description="Asks ChatGPT for the final UI specification only — detailed enough for Codex to build without more questions."
-              prompt={promptS1F()}
+              title={t.promptFTitle}
+              description={t.promptFDescription}
+              prompt={prompts.S1F()}
               tool="chatgpt"
-              destination="Paste this into the same ChatGPT conversation where you discussed the UI."
+              destination={t.promptFDestination}
             />
-            <TextArea
-              label="Your FINAL UI DESIGN SPECIFICATION"
-              hint="Paste ChatGPT's complete answer, starting with “# UI DESIGN SPECIFICATION”."
-              required
-              value={text("uiSpec")}
-              onChange={(v) => set("uiSpec", v)}
-              maxLength={30000}
-              rows={14}
-            />
+            <TextArea label={t.specLabel} hint={t.specHint} required value={text("uiSpec")} onChange={(v) => set("uiSpec", v)} maxLength={30000} rows={14} />
           </>
         )}
       </section>
@@ -407,16 +358,17 @@ export function Design() {
 
 // 3 -------------------------------------------------------------------------
 export function BuildFrontend() {
+  const { m, prompts } = useI18n();
   const { data, list, set } = useStep();
-  const prompt = promptS1G(data);
+  const t = m.s1.frontend;
   const includes: [string, boolean][] = [
-    ["Final idea", Boolean(val(data, "projectName") && val(data, "feature1"))],
-    ["Project plan", val(data, "projectPlan").length > 80],
-    ["UI design specification", val(data, "uiSpec").length > 80],
+    [t.idea, Boolean(val(data, "projectName") && val(data, "feature1"))],
+    [t.plan, val(data, "projectPlan").length > 80],
+    [t.spec, val(data, "uiSpec").length > 80],
   ];
   return (
     <>
-      <InfoCard title="This Codex prompt already includes">
+      <InfoCard title={t.includes}>
         <ul className="flex flex-wrap gap-2">
           {includes.map(([label, ok]) => (
             <li
@@ -426,34 +378,17 @@ export function BuildFrontend() {
               }`}
             >
               {ok ? <CheckIcon className="size-4" /> : "✕"} {label}
-              {!ok && " (missing)"}
+              {!ok && ` ${t.missing}`}
             </li>
           ))}
         </ul>
       </InfoCard>
-      <HowTo
-        steps={[
-          <>Open your project repository in Codex.</>,
-          <>
-            Press <strong>Copy to Codex</strong> and paste the prompt as one task.
-          </>,
-          <>Wait for Codex to finish, then run the app and click through every page.</>,
-          <>If something is broken, ask Codex to fix that one problem. Then tick the checklist below.</>,
-        ]}
-      />
-      <PromptCard
-        code="S1-G"
-        title="Build the Frontend"
-        description="Builds every planned page with mock data, working navigation and your UI design — without any backend yet."
-        prompt={prompt}
-        tool="codex"
-        destination="Paste this into Codex, inside your project repository."
-        missingContext={prompt.includes(MISSING)}
-      />
+      <HowTo title={m.howTo} steps={t.howTo} />
+      <PromptCard code="S1-G" title={t.promptTitle} description={t.promptDescription} prompt={prompts.S1G(data)} tool="codex" destination={m.prompt.codexRepo} />
       <Checklist
-        legend="Frontend checklist"
-        description="Tick each item once you have checked it in your running app."
-        items={CHECKLISTS.frontend}
+        legend={t.checklist}
+        description={t.checklistHint}
+        items={checklistItems("frontend", m)}
         value={list("frontendChecklist")}
         onChange={(v) => set("frontendChecklist", v)}
       />

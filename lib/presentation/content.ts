@@ -2,9 +2,11 @@
  * Builds the presentation content automatically from the student's saved project.
  * Pure module (client + server). The student can edit the result in step 4.2.
  */
-import { lines, extractApis, extractPages, extractTables, splitFeature } from "../parsers";
-import { val, type ProjectData } from "../project-data";
 import { chosenProblemText } from "../course";
+import type { Locale } from "../i18n/config";
+import { getMessages } from "../i18n/messages";
+import { extractApis, extractPages, extractTables, lines, splitFeature } from "../parsers";
+import { val, type ProjectData } from "../project-data";
 import type { PresentationContent, TechLevel } from "./types";
 
 /** Maximum lengths keep every slide readable and prevent text overflow in the PPTX. */
@@ -35,7 +37,7 @@ export function capitalise(text: string): string {
 
 /** Short phrase for use inside a sentence: shortened, without trailing punctuation. */
 export function phrase(text: string, max: number): string {
-  return shorten(text, max).replace(/[.!?…:;,]+$/, "").trim();
+  return shorten(text, max).replace(/[.!?…:;,،؛؟]+$/, "").trim();
 }
 
 /** Collapses whitespace and shortens at a sentence or word boundary. */
@@ -46,7 +48,7 @@ export function shorten(text: string, max: number): string {
   const sentence = cut.lastIndexOf(". ");
   if (sentence > max * 0.55) return cut.slice(0, sentence + 1);
   const space = cut.lastIndexOf(" ");
-  return `${cut.slice(0, space > max * 0.5 ? space : max - 1).replace(/[,;:\-–—]$/, "")}…`;
+  return `${cut.slice(0, space > max * 0.5 ? space : max - 1).replace(/[,;:\-–—،؛]$/, "")}…`;
 }
 
 export function highlightIndex(d: ProjectData): number {
@@ -79,17 +81,22 @@ export function projectApis(d: ProjectData): string[] {
   return fromPlan.length ? fromPlan : lines(val(d, "planApis"));
 }
 
-function listPhrase(items: string[], max: number): string {
+function listPhrase(items: string[], max: number, locale: Locale): string {
   const shown = items.slice(0, max);
   const more = items.length - shown.length;
-  return shown.join(", ") + (more > 0 ? ` +${more} more` : "");
+  // Arabic comma only between Arabic items; technical names (routes, tables) keep a Latin comma
+  const arabicItems = locale === "ar" && shown.some((s) => /[\u0600-\u06FF]/.test(s));
+  return shown.join(arabicItems ? "، " : ", ") + (more > 0 ? getMessages(locale).presentation.generated.more(more) : "");
 }
 
-export function buildPresentationContent(d: ProjectData): PresentationContent {
-  const features = (["feature1", "feature2", "feature3"] as const).map((k) => {
+/** Slide content generated from saved data. System phrases follow `locale`; student text is kept as saved. */
+export function buildPresentationContent(d: ProjectData, locale: Locale): PresentationContent {
+  const m = getMessages(locale);
+  const g = m.presentation.generated;
+  const features = (["feature1", "feature2", "feature3"] as const).map((k, i) => {
     const f = splitFeature(val(d, k));
     return {
-      name: shorten(f.name || `Feature ${k.slice(-1)}`, LIMITS.featureName),
+      name: shorten(f.name || m.presentation.featureFallback(i + 1), LIMITS.featureName),
       description: capitalise(shorten(f.description, LIMITS.featureDescription)),
     };
   });
@@ -100,43 +107,26 @@ export function buildPresentationContent(d: ProjectData): PresentationContent {
   const apis = projectApis(d);
   const url = val(d, "vercelUrl");
 
-  const frontend =
-    level === "Simple"
-      ? "The pages the user sees and clicks, built with React / Next.js."
-      : `React / Next.js pages${pages.length ? `: ${listPhrase(pages, 4)}` : ""}.`;
-  const api =
-    level === "Simple" || !apis.length
-      ? "Next.js API routes receive each request and send back the data."
-      : `Next.js Route Handlers: ${listPhrase(apis, level === "More Technical" ? 5 : 3)}.`;
+  const frontend = level === "Simple" ? g.frontendSimple : g.frontend(pages.length ? listPhrase(pages, 4, locale) : "");
+  const api = level === "Simple" || !apis.length ? g.apiSimple : g.api(listPhrase(apis, level === "More Technical" ? 5 : 3, locale));
   const database =
-    level === "Simple" || !tables.length
-      ? "Neon PostgreSQL stores the data so it is still there after a refresh."
-      : `Neon PostgreSQL tables: ${listPhrase(tables, level === "More Technical" ? 5 : 3)}.`;
+    level === "Simple" || !tables.length ? g.databaseSimple : g.database(listPhrase(tables, level === "More Technical" ? 5 : 3, locale));
 
   const others = features.filter((_, i) => i !== hi).map((f) => f.name);
-  const demoSteps = [
-    `Open the live app${url ? "" : " from your Vercel URL"}.`,
-    `Show ${features[hi].name}: do the main action step by step.`,
-    `Show ${others.join(" and ")}.`,
-    "Refresh the page to prove the data is saved in the database.",
-  ];
+  const demoSteps = [g.demoOpen(Boolean(url)), g.demoHighlight(features[hi].name), g.demoOthers(others), g.demoRefresh];
 
-  const codex = [
-    "Built the frontend from my plan and UI specification",
-    "Connected Neon PostgreSQL and the API routes",
-    "Fixed bugs found in self and peer testing",
-  ];
+  const codex = [...g.codex];
   if (val(d, "finalImprovementStatus") === "done" && val(d, "finalImprovement"))
-    codex.push(shorten(`Added my final improvement: ${val(d, "finalImprovement")}`, LIMITS.aiBullet));
+    codex.push(shorten(g.finalImprovement(val(d, "finalImprovement")), LIMITS.aiBullet));
 
   return {
     title: {
-      projectName: shorten(val(d, "presProjectName") || val(d, "projectName") || "My Banking Project", LIMITS.projectName),
+      projectName: shorten(val(d, "presProjectName") || val(d, "projectName") || m.presentation.defaultProjectName, LIMITS.projectName),
       tagline: shorten(val(d, "presTagline"), LIMITS.tagline),
       studentName: shorten(val(d, "presStudentName"), LIMITS.studentName),
     },
     problem: {
-      problem: shorten(val(d, "bankingProblem") || chosenProblemText(d), LIMITS.problem),
+      problem: shorten(val(d, "bankingProblem") || chosenProblemText(d, m), LIMITS.problem),
       targetUser: shorten(val(d, "targetUser"), LIMITS.targetUser),
       whyItMatters: "",
     },
@@ -152,14 +142,7 @@ export function buildPresentationContent(d: ProjectData): PresentationContent {
       database: shorten(database, LIMITS.layer),
     },
     demo: { url, steps: demoSteps.map((s) => shorten(s, LIMITS.demoStep)) },
-    ai: {
-      chatgpt: [
-        "Discussed and improved my banking problem idea",
-        "Planned my pages, data, database and APIs",
-        "Planned the UI design specification",
-      ],
-      codex,
-    },
+    ai: { chatgpt: [...g.chatgpt], codex },
   };
 }
 
@@ -217,8 +200,8 @@ export function sanitizePresentationContent(value: unknown): PresentationContent
  * The content used for the PPTX: the student's edited version when saved, otherwise generated.
  * Title names, tagline and the live URL always follow the latest saved preferences / launch step.
  */
-export function effectiveContent(d: ProjectData): PresentationContent {
-  const generated = buildPresentationContent(d);
+export function effectiveContent(d: ProjectData, locale: Locale): PresentationContent {
+  const generated = buildPresentationContent(d, locale);
   const saved = d.presContent ? sanitizePresentationContent(d.presContent) : null;
   if (!saved) return generated;
   return {

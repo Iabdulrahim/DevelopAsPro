@@ -20,17 +20,18 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export type LoginResult = { ok: true } | { ok: false; error: string };
+/** Error codes are translated by the caller (messages → login.errors). */
+export type LoginResult = { ok: true } | { ok: false; error: "missing" | "invalid" };
 
 export async function login(usernameRaw: string, password: string): Promise<LoginResult> {
   const username = usernameRaw.trim().toLowerCase();
-  if (!username || !password) return { ok: false, error: "Please enter your username and password." };
+  if (!username || !password) return { ok: false, error: "missing" };
 
   const sql = db();
   const [user] = await sql<{ id: number; password_hash: string }[]>`
     SELECT id, password_hash FROM users WHERE username = ${username}`;
   if (!user || !(await verifyPassword(password, user.password_hash))) {
-    return { ok: false, error: "Incorrect username or password." };
+    return { ok: false, error: "invalid" };
   }
 
   const token = randomBytes(32).toString("hex");

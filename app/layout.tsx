@@ -1,8 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { I18nProvider } from "@/components/I18nProvider";
+import { dirFor } from "@/lib/i18n/config";
+import { getI18n } from "@/lib/i18n/server";
 import "./globals.css";
 
 // Official CamelCode fonts (Brand Book §3), shipped from the brand folder.
+// Roboto = English, Montserrat-Arabic = Arabic (also covers Latin), Baloo Bhaijaan 2 = display numerals.
 const roboto = localFont({
   variable: "--font-roboto",
   display: "swap",
@@ -33,26 +37,29 @@ const baloo = localFont({
   ],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "QIIB AI Banking Challenge Companion",
-    template: "%s · QIIB AI Banking Challenge",
-  },
-  description:
-    "CamelCode course companion for the QIIB Coding Club Advanced Level — plan, build, test, launch and present your AI banking project.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { m } = await getI18n();
+  return {
+    title: { default: m.meta.appTitle, template: m.meta.titleTemplate },
+    description: m.meta.description,
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#0e1f39",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const { locale } = await getI18n();
   return (
     <html
-      lang="en"
+      lang={locale}
+      dir={dirFor(locale)}
       className={`${roboto.variable} ${montserratArabic.variable} ${baloo.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <I18nProvider locale={locale}>{children}</I18nProvider>
+      </body>
     </html>
   );
 }
