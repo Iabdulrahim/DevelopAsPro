@@ -4,6 +4,7 @@
  */
 import { chosenProblemText } from "@/lib/course";
 import { val, type FieldKey, type ProjectData } from "@/lib/project-data";
+import { getPlan, renderPlan, type PlanLabels } from "@/lib/project-plan";
 import { ar as messages } from "@/messages/ar";
 
 export { tidy } from "../shared";
@@ -58,4 +59,44 @@ ${v(d, "whyUseful")}`;
 /** Design option values are stored in English; show them in Arabic inside Arabic prompts. */
 export function designLabel(group: "designStyles" | "themes" | "cardStyles", value: string): string {
   return messages.course[group][value] ?? value;
+}
+
+const PLAN_LABELS: PlanLabels = {
+  title: "خطة المشروع",
+  project: "المشروع",
+  projectName: "اسم المشروع",
+  projectPurpose: "هدف المشروع",
+  targetUser: "المستخدم المستهدف",
+  mainFeatures: "الخصائص الرئيسية",
+  pages: "صفحات التطبيق",
+  page: (n) => `الصفحة ${n}`,
+  pageName: "الاسم",
+  pagePurpose: "الغرض",
+  pageFeatures: "الخصائص في هذه الصفحة",
+  pageInformation: "أهم المعلومات المعروضة",
+  dataNeeded: "البيانات المطلوبة",
+  database: "خطة قاعدة البيانات",
+  table: (n) => `الجدول ${n}`,
+  tableName: "اسم الجدول",
+  tablePurpose: "الغرض",
+  tableFields: "أهم الحقول",
+  api: "خطة الـ API",
+  endpoint: (n) => `المسار ${n}`,
+  method: "Method",
+  route: "Route",
+  apiPurpose: "الغرض",
+  input: "المدخلات",
+  output: "المخرجات",
+  developmentPlan: "خطة التطوير",
+  scopeRules: "قواعد النطاق",
+  mustComplete: "يجب إنجازه",
+  optional: "اختياري",
+  doNotAdd: "لا يُضاف إلا إذا بقي وقت إضافي",
+  none: "(لا يوجد)",
+};
+
+/** خطة المشروع النهائية كنص مقروء (الخطة المنظّمة أولًا، ثم النص الملصوق بالصيغة القديمة). */
+export function planText(d: ProjectData): string {
+  const plan = getPlan(d);
+  return plan ? renderPlan(plan, PLAN_LABELS) : v(d, "projectPlan");
 }

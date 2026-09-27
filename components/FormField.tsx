@@ -53,6 +53,7 @@ export function TextField({
   placeholder,
   type = "text",
   inputMode,
+  ltr,
 }: Common & {
   value: string;
   onChange: (v: string) => void;
@@ -60,6 +61,8 @@ export function TextField({
   placeholder?: string;
   type?: "text" | "url";
   inputMode?: "url" | "text";
+  /** Technical values (routes, identifiers) always read left-to-right. */
+  ltr?: boolean;
 }) {
   const id = useId();
   return (
@@ -71,7 +74,7 @@ export function TextField({
         type={type}
         inputMode={inputMode}
         className={input}
-        dir={type === "url" ? "ltr" : value ? "auto" : undefined}
+        dir={type === "url" || ltr ? "ltr" : value ? "auto" : undefined}
         value={value}
         maxLength={maxLength}
         placeholder={placeholder}

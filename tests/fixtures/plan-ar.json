@@ -1,0 +1,56 @@
+{
+  "project": {
+    "name": "مصروفي",
+    "purpose": "مساعدة الطلاب على تنظيم مصروفهم",
+    "targetUser": "طلاب المدارس"
+  },
+  "mainFeatures": [
+    "أهداف الادخار – إنشاء أهداف ومتابعة التقدم",
+    "متتبع المصروفات – تسجيل المصروفات اليومية",
+    "نصائح ذكية – نصيحة أسبوعية حسب الإنفاق"
+  ],
+  "pages": [
+    {
+      "name": "لوحة التحكم",
+      "purpose": "نظرة عامة على الادخار والمصروفات",
+      "features": ["ملخص الأهداف", "ملخص المصروفات"],
+      "importantInformation": ["إجمالي المدخرات", "مصروفات هذا الأسبوع"]
+    },
+    {
+      "name": "الأهداف",
+      "purpose": "إنشاء أهداف الادخار وتعديلها",
+      "features": ["أهداف الادخار"],
+      "importantInformation": ["اسم الهدف", "المبلغ المستهدف"]
+    },
+    {
+      "name": "المصروفات",
+      "purpose": "تسجيل المصروفات وعرضها حسب الفئة",
+      "features": ["متتبع المصروفات"],
+      "importantInformation": ["قائمة المصروفات", "إجمالي كل فئة"]
+    },
+    {
+      "name": "النصائح",
+      "purpose": "عرض نصائح الادخار",
+      "features": ["نصائح ذكية"],
+      "importantInformation": ["نصيحة الأسبوع"]
+    }
+  ],
+  "dataNeeded": ["اسم الهدف", "المبلغ المستهدف", "مبلغ المصروف", "فئة المصروف"],
+  "databasePlan": [
+    { "tableName": "goals", "purpose": "تخزين أهداف الادخار", "importantFields": ["id", "title", "target_amount"] },
+    { "tableName": "expenses", "purpose": "تخزين المصروفات", "importantFields": ["id", "amount", "category"] },
+    { "tableName": "tips", "purpose": "تخزين النصائح", "importantFields": ["id", "text"] }
+  ],
+  "apiPlan": [
+    { "method": "GET", "route": "/api/goals", "purpose": "عرض الأهداف", "input": "لا يوجد", "output": "قائمة الأهداف" },
+    { "method": "POST", "route": "/api/goals", "purpose": "إضافة هدف", "input": "العنوان والمبلغ", "output": "الهدف الجديد" },
+    { "method": "GET", "route": "/api/expenses", "purpose": "عرض المصروفات", "input": "لا يوجد", "output": "قائمة المصروفات" },
+    { "method": "POST", "route": "/api/expenses", "purpose": "إضافة مصروف", "input": "المبلغ والفئة", "output": "المصروف الجديد" }
+  ],
+  "developmentPlan": ["بناء الصفحات ببيانات تجريبية", "إنشاء الجداول", "ربط الصفحات بالـ API"],
+  "scopeRules": {
+    "mustComplete": ["الأهداف", "المصروفات"],
+    "optional": ["الرسوم البيانية"],
+    "doNotAddUnlessExtraTime": ["تسجيل الدخول"]
+  }
+}

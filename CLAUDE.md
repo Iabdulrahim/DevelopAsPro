@@ -59,6 +59,21 @@ a final `.pptx` presentation, and a submission.
 - Reuse components in `components/` when they genuinely simplify; do not abstract one-liners.
 - Do not redesign unrelated parts of the repository or modify the brand folder.
 
+## Structured AI imports (ChatGPT → app)
+
+- Any AI answer the app fills forms from must use a deterministic, machine-readable format.
+  Prefer **strict JSON** (one object, no prose) over Markdown headings/regex. Never rely only on
+  localized headings or regex for a critical structured import.
+- JSON **keys are fixed English machine keys in every language**; only the values may be Arabic.
+  The Arabic prompt must say so explicitly.
+- One canonical schema per import, shared by the prompt, parser, validation, form, persistence and
+  downstream prompts. The Final Project Plan (step 2.2) lives in `lib/project-plan.ts`
+  (`PLAN_JSON_TEMPLATE` is embedded in both S1-D prompts — never hand-copy the schema into a prompt).
+- Import atomically: extract → parse → validate → normalise → only then update form state. A failed
+  import must show a specific, friendly error, keep the pasted text, and never change existing data.
+- Any change to an import schema must be run against `npm test` and every downstream step that reads
+  it (S1-E, S1-G, S2-A, S2-C, the Session 2 review panel, presentation content/PPTX).
+
 ## Bilingual rules (English + Arabic)
 
 - **Every student-facing feature must support both English and Arabic.** Add every new string to
@@ -66,7 +81,9 @@ a final `.pptx` presentation, and a submission.
   interface text in components and never write `locale === "ar" ? ... : ...` for text.
 - Server code: `getI18n()` (`lib/i18n/server.ts`). Client code: `useI18n()` -> `{ m, locale, prompts }`.
 - Any new prompt needs an English and an Arabic version with the same structure; if its answer is
-  pasted back, extend `lib/parsers.ts` to accept both languages' headings.
+  pasted back into structured fields, use a JSON contract (see "Structured AI imports"). The older
+  heading parsers in `lib/parsers.ts` (S1-B idea, S2-B backend plan, legacy plan text) accept both
+  languages' headings.
 - The language lives in the `qiib_lang` cookie (never in the database) and never changes student data.
   Never translate or rewrite student-written text; show it with `dir="auto"` so it keeps its own direction.
 - RTL: use logical utilities only (`ms-/me-/ps-/pe-/start-/end-/text-start/text-end/border-s`),
@@ -89,7 +106,7 @@ a final `.pptx` presentation, and a submission.
 - After every meaningful milestone, update `PROGRESS.md`. Only tick a box when the feature
   actually works (verified by running it).
 - Keep `PROJECT_PLAN.md` accurate when the architecture changes.
-- Before finishing any task run and fix: `npm run lint`, `npm run typecheck`, `npm run build`.
+- Before finishing any task run and fix: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
 ## Useful commands
 
@@ -97,5 +114,6 @@ a final `.pptx` presentation, and a submission.
 npm run dev          # local dev server
 npm run db:init      # create/upgrade tables (safe to re-run, never drops data)
 npm run db:seed      # insert/update student accounts from data/students.json (or example)
+npm test             # parser/import tests (node:test via tsx, fixtures in tests/fixtures)
 npm run lint && npm run typecheck && npm run build
 ```

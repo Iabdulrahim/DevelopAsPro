@@ -6,6 +6,7 @@
  */
 import type { Messages } from "@/messages/en";
 import { listVal, val, type FieldKey, type ProjectData } from "./project-data";
+import { describePlanIssue, getPlan, planIssues } from "./project-plan";
 import { isValidProjectUrl } from "./validation";
 
 export type SessionNumber = 1 | 2 | 3 | 4;
@@ -119,8 +120,16 @@ export const STEPS: StepDef[] = [
     session: 1,
     slug: "project-plan",
     label: "2.2",
-    fields: ["projectPlan", "planPages", "planData", "planTables", "planApis"],
-    check: (d, m) => (val(d, "projectPlan").length < 80 ? { blocking: m.validation.pastePlan } : null),
+    // structuredPlan is the plan; projectPlan is the older pasted text (kept editable for older students).
+    fields: ["structuredPlan", "projectPlan"],
+    check: (d, m) => {
+      const plan = getPlan(d);
+      if (plan) {
+        const issue = planIssues(plan)[0];
+        return issue ? { blocking: m.validation.planIncomplete(describePlanIssue(issue, m)) } : null;
+      }
+      return val(d, "projectPlan").length < 80 ? { blocking: m.validation.pastePlan } : null;
+    },
   },
   {
     id: "s1-design",

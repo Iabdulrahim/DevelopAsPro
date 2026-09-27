@@ -4,11 +4,14 @@
  * Pure module — safe to import from client components.
  */
 import type { PresentationContent } from "./presentation/types";
+import { coercePlan, type ProjectPlan } from "./project-plan";
 
 type TextSpec = { type: "text"; max: number };
 type ListSpec = { type: "list" };
 type JsonSpec = { type: "json" };
-type Spec = TextSpec | ListSpec | JsonSpec;
+/** The canonical Final Project Plan object (lib/project-plan.ts). */
+type PlanSpec = { type: "plan" };
+type Spec = TextSpec | ListSpec | JsonSpec | PlanSpec;
 
 const text = (max: number): TextSpec => ({ type: "text", max });
 const list: ListSpec = { type: "list" };
@@ -25,8 +28,9 @@ export const FIELD_SPECS = {
   feature3: text(800),
   whyUseful: text(1500),
   projectName: text(80),
-  projectPlan: text(30000),
-  planPages: text(5000),
+  structuredPlan: { type: "plan" } as PlanSpec, // step 2.2 — the plan imported from ChatGPT's JSON and edited in the form
+  projectPlan: text(30000), // older pasted-text plan; still read when no structuredPlan exists
+  planPages: text(5000), // planPages/planData/planTables/planApis: older optional summaries (read-only fallbacks)
   planData: text(5000),
   planTables: text(5000),
   planApis: text(5000),
@@ -75,7 +79,13 @@ export const FIELD_SPECS = {
 type Specs = typeof FIELD_SPECS;
 export type FieldKey = keyof Specs;
 
-type ValueOf<S> = S extends ListSpec ? string[] : S extends JsonSpec ? PresentationContent : string;
+type ValueOf<S> = S extends ListSpec
+  ? string[]
+  : S extends JsonSpec
+    ? PresentationContent
+    : S extends PlanSpec
+      ? ProjectPlan
+      : string;
 
 export type ProjectData = { [K in FieldKey]?: ValueOf<Specs[K]> };
 
@@ -103,6 +113,9 @@ export function sanitizePatch(
           .filter((v): v is string => typeof v === "string")
           .slice(0, MAX_LIST_ITEMS)
           .map((v) => v.slice(0, 60));
+    } else if (spec.type === "plan") {
+      const plan = coercePlan(value);
+      if (plan) out[key] = plan;
     } else {
       const json = sanitizeJson(value);
       if (json || value === null) out[key] = json;

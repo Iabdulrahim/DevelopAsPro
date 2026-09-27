@@ -5,7 +5,8 @@
 import { chosenProblemText } from "@/lib/course";
 import { en as messages } from "@/messages/en";
 import { val, type ProjectData } from "@/lib/project-data";
-import { bankingProblem, MISSING, numberedFeatures, projectName, tidy, v } from "./common";
+import { PLAN_JSON_TEMPLATE } from "@/lib/project-plan";
+import { bankingProblem, MISSING, numberedFeatures, planText, projectName, tidy, v } from "./common";
 
 /** S1-A — Discuss the problem (new ChatGPT conversation). */
 export function promptS1A(d: ProjectData): string {
@@ -127,89 +128,56 @@ Discuss the plan with me.
 If something should be simplified, explain why and ask me before changing the core idea.`);
 }
 
-/** S1-D — Final structured project plan (same conversation). */
+/** S1-D — Final project plan as ONE strict JSON object (same conversation). Keys: lib/project-plan.ts. */
 export function promptS1D(): string {
   return `Based on everything we finalized in this conversation, create my FINAL PROJECT PLAN.
 
 Do not change decisions that we already agreed on.
 
-Use EXACTLY the following structure:
+Return ONLY one valid JSON object.
 
-# PROJECT PLAN
+Do not include:
+- any explanation before the JSON;
+- any explanation after the JSON;
+- Markdown headings;
+- Markdown tables;
+- bullet points outside the JSON;
+- comments;
+- code examples;
+- code fences (do not wrap the JSON in \`\`\`).
 
-## Project
-Project Name:
-Project Purpose:
-Target User:
+Use exactly this schema (the same keys and the same nesting):
 
-## Main Features
-1.
-2.
-3.
+${PLAN_JSON_TEMPLATE}
 
-## Application Pages
+What each key means:
+- project.name: the final project name.
+- project.purpose: one or two sentences about what the application does.
+- project.targetUser: who will use the application.
+- mainFeatures: exactly 3 items, one per main feature ("Feature name – short explanation").
+- pages: one object per application page (3 pages, or 4 only if we agreed that a fourth page is needed).
+  - name and purpose of the page;
+  - features: the features/actions available on this page;
+  - importantInformation: the important information shown on this page.
+- dataNeeded: each important piece of data the application needs.
+- databasePlan: one object per table (tableName, purpose, importantFields = list of field names).
+- apiPlan: one object per required endpoint. method is GET, POST, PUT, PATCH or DELETE; route looks like "/api/goals" or "/api/goals/[id]"; input and output are short descriptions.
+- developmentPlan: a short implementation order, one step per item.
+- scopeRules.mustComplete: what MUST be completed.
+- scopeRules.optional: what is OPTIONAL.
+- scopeRules.doNotAddUnlessExtraTime: what should NOT be added unless extra time remains.
 
-### Page 1
-Name:
-Purpose:
-Features on this page:
-Important information shown:
+Rules:
+- Keep exactly 3 main features.
+- Include only 3–4 application pages. Page 4 should only exist if we agreed it is needed.
+- Do not add new product features.
+- Keep the database simple.
+- Include only necessary APIs.
+- Preserve all decisions we already agreed on.
+- Every list must be a JSON array. Use double quotes. No trailing commas.
+- Do not write application code.
 
-### Page 2
-Name:
-Purpose:
-Features on this page:
-Important information shown:
-
-### Page 3
-Name:
-Purpose:
-Features on this page:
-Important information shown:
-
-### Page 4
-Only include this section if we agreed that a fourth page is needed.
-
-Name:
-Purpose:
-Features on this page:
-Important information shown:
-
-## Data Needed
-List each important piece of data the application needs.
-
-## Database Plan
-
-For each table use:
-
-Table Name:
-Purpose:
-Important Fields:
-
-Keep the database as simple as possible.
-
-## API Plan
-
-For every required endpoint use:
-
-Method:
-Route:
-Purpose:
-Input:
-Output:
-
-## Development Plan
-
-Create a short numbered implementation order.
-
-## Scope Rules
-
-State:
-- what MUST be completed;
-- what is OPTIONAL;
-- what should NOT be added unless extra time remains.
-
-Do not write code.`;
+Your entire response must be valid JSON that can be copied directly into another application.`;
 }
 
 function designStyle(d: ProjectData): string {
@@ -242,7 +210,7 @@ Main Features:
 ${numberedFeatures(d)}
 
 FINAL PROJECT PLAN:
-${v(d, "projectPlan")}
+${planText(d)}
 
 MY DESIGN PREFERENCES
 
@@ -352,7 +320,7 @@ ${numberedFeatures(d)}
 
 PROJECT PLAN
 
-${v(d, "projectPlan")}
+${planText(d)}
 
 FINAL UI DESIGN SPECIFICATION
 

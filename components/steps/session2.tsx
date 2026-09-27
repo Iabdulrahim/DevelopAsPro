@@ -5,6 +5,7 @@ import { checklistItems } from "@/lib/course";
 import type { Messages } from "@/lib/i18n/messages";
 import { extractApis, extractTables, planSection, splitFeature } from "@/lib/parsers";
 import { val, type ProjectData } from "@/lib/project-data";
+import { getPlan } from "@/lib/project-plan";
 import { Checklist } from "../Checklist";
 import { ChoiceGroup, TextArea } from "../FormField";
 import { useI18n } from "../I18nProvider";
@@ -35,19 +36,38 @@ function PlanBlock({ title, text, empty }: { title: string; text: string; empty:
   );
 }
 
+/** Data / database / API parts of the saved plan: the structured plan, or the older pasted text. */
+function savedPlanBlocks(data: ProjectData) {
+  const plan = getPlan(data);
+  if (plan)
+    return {
+      data: plan.dataNeeded.map((d) => `• ${d}`).join("\n"),
+      database: plan.databasePlan
+        .map((t) => `${t.tableName}${t.purpose ? ` — ${t.purpose}` : ""}${t.importantFields.length ? `\n   ${t.importantFields.join(", ")}` : ""}`)
+        .join("\n\n"),
+      api: plan.apiPlan.map((a) => `${a.method} ${a.route}${a.purpose ? ` — ${a.purpose}` : ""}`).join("\n"),
+    };
+  const text = val(data, "projectPlan");
+  return {
+    data: planSection(text, "data") || val(data, "planData"),
+    database: planSection(text, "database") || val(data, "planTables"),
+    api: planSection(text, "api") || val(data, "planApis"),
+  };
+}
+
 // 1 -------------------------------------------------------------------------
 export function ReviewPlan() {
   const { m, prompts } = useI18n();
   const { data, text, set } = useStep();
   const t = m.s2.review;
-  const plan = val(data, "projectPlan");
+  const blocks = savedPlanBlocks(data);
   return (
     <>
       <InfoCard title={t.savedPlan}>
         <div className="grid gap-3 lg:grid-cols-3">
-          <PlanBlock title={t.data} text={planSection(plan, "data") || val(data, "planData")} empty={t.notFound} />
-          <PlanBlock title={t.database} text={planSection(plan, "database") || val(data, "planTables")} empty={t.notFound} />
-          <PlanBlock title={t.api} text={planSection(plan, "api") || val(data, "planApis")} empty={t.notFound} />
+          <PlanBlock title={t.data} text={blocks.data} empty={t.notFound} />
+          <PlanBlock title={t.database} text={blocks.database} empty={t.notFound} />
+          <PlanBlock title={t.api} text={blocks.api} empty={t.notFound} />
         </div>
         <Link href="/session/1/project-plan" className="mt-3 inline-block text-sm font-semibold text-blue hover:underline">
           {t.viewPlan}

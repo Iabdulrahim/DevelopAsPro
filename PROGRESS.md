@@ -84,10 +84,60 @@ Living checklist. A box is ticked only when the feature has been run and verifie
 - axe-core WCAG 2 A/AA + best practice: 0 violations on login, dashboard, session and step pages.
 - `npm run lint`, `npm run typecheck`, `npm run build` pass; `npm audit` 0 vulnerabilities.
 
+## Session 1 Step 2.2 Auto-Fill (2026-09-27)
+- [x] Reproduced Auto-Fill issue (old parser vs realistic ChatGPT answers: 0 pages / 0 tables / 0 APIs)
+- [x] Identified root cause (see note below)
+- [x] Reviewed Step 2.2 prompt/output contract
+- [x] Implemented deterministic response structure (S1-D returns ONE strict JSON object, EN + AR)
+- [x] Added JSON parsing (fences, text around the JSON, BOM/zero-width chars, raw line breaks, trailing commas)
+- [x] Added schema validation (required sections/fields, exactly 3 features, 3–4 pages, HTTP methods)
+- [x] Added normalization (missing optional lists → [], string lists → arrays, method upper-cased)
+- [x] Added project-plan field mapping (one canonical `ProjectPlan` = prompt schema = form state = saved JSONB)
+- [x] Added 3-page support
+- [x] Added optional 4-page support (add/remove page 4)
+- [x] Added dynamic database tables (add/remove)
+- [x] Added dynamic APIs (GET/POST/PUT/PATCH/DELETE, routes like `/api/transactions/[id]` kept exactly)
+- [x] Added Arabic content support (English keys, Arabic values)
+- [x] Added English content support
+- [x] Added code-fence handling
+- [x] Added graceful parse errors (not found / cut off / older format / listed missing fields; pasted text kept)
+- [x] Protected existing data from failed imports (atomic; replacing an existing plan asks first)
+- [x] Tested persistence (save, navigate away, refresh, logout/login — EN + AR)
+- [x] Tested downstream prompts (S1-E, S1-G, S2-A, S2-B, S2-C, S2-D, Session 2 review, presentation content + PPTX — EN + AR)
+- [x] Build/lint/type checks pass; `npm test` 27/27
+
+**Root cause.** Two sides were fragile and did not match. (1) The S1-D prompt gave ChatGPT a
+Markdown skeleton with empty labels, so real answers varied: bold labels, values on the next line,
+numbered headings (`## 4. Data Needed`), Markdown tables for APIs, Arabic ordinal page headings
+(«الصفحة الأولى»), or no `#` at all when the rendered answer was selected and copied. (2) The
+parser (`structurePlan` in `lib/parsers.ts`) only understood the exact skeleton: `label: value` on
+one line, `#` headings with exact text, numeric page headings, `Method:`/`Route:` pairs. Against a
+typical ChatGPT answer it found 0 pages, 0 tables, 0 APIs and no data. On top of that the
+"Auto-fill" button sat in a collapsed optional panel, only filled 4 summary textareas (never name,
+purpose, features, page details, development plan or scope rules), and wrote `""` over existing
+fields when parsing failed.
+
+**Fix.** S1-D now asks for one strict JSON object whose schema (`PLAN_JSON_TEMPLATE`) comes from the
+canonical module `lib/project-plan.ts`; keys stay English in both languages. The importer extracts,
+parses, validates and normalises atomically; the new editable plan form (`components/steps/ProjectPlanStep.tsx`)
+is filled from it and saved as `structuredPlan`. Downstream prompts render the plan via `planText(d)`;
+Session 2 review and the presentation read `getPlan(d)`. Older saved Markdown plans (`projectPlan`) still
+work everywhere; pasting Markdown into the importer is recognised and the student is told to re-copy the
+prompt (no fragile Markdown→form parser was kept).
+
+## Student Accounts (2026-09-27)
+- [x] Added 21 course accounts (17 students + camelcode1–4) to `data/students.json` (git-ignored; username = password, lowercase)
+- [x] Added/updated seed data — existing `npm run db:seed` upsert, no new account system
+- [x] Seeded the production Neon database: 21 created, 0 updated (24 users total); all 21 passwords and display names verified read-only
+- [x] Preserved existing student projects (production users/projects compared before and after: unchanged; test branch: a pre-existing `noor` project survived seeding, re-seeding = 0 created / 21 updated, no duplicates)
+- [x] Verified account isolation (camelcode1–4 are four separate records; each account sees and stores only its own data)
+- [x] Tested representative logins on the production build against the test branch: noor, abdulrahman1, mohammed, camelcode1, camelcode4 (login, own session, blank project for new accounts, existing data kept, logout, login again restores progress, wrong password rejected) — 47/47
+
 ## Not done here (needs the instructor's accounts)
 - Actual Vercel deployment and production Neon database creation (instructions in README.md).
 
 ## Log
+- 2026-09-27 — Step 2.2 Auto-Fill rebuilt on a strict-JSON contract (see section above). Verified on the production build against a temporary schema-only Neon branch (`e2e-plan-import`, expires 2026-09-28): browser E2E 91/91 (EN + AR import, errors, edits, persistence, legacy student) and downstream 73/73 (S1-G, S2-A…S2-D, Session 2 review, presentation + PPTX), no console errors, no horizontal overflow at 1366/390 px (LTR + RTL). `npm test` 27/27; lint, typecheck, build pass.
 - 2026-09-26 — Bilingual English/Arabic support. Bilingual E2E (spec §17: EN flow → switch to AR → same project/progress, RTL, Arabic UI/prompts, copy, navigation, refresh, logout/login, back to EN) 39/39; English regression 55/55; errors 7/7; axe 0 violations EN + AR; Arabic PPTX (pure Arabic, mixed, max-length, several styles) rendered in PowerPoint. lint/typecheck/build pass.
 - 2026-09-26 — Neon set up: CLI installed and signed in, agent skills (`.claude/skills`) and MCP installed, directory linked to project `plain-star-18785774` / `production` (`.env.local` now holds the Neon `DATABASE_URL`), `neon.ts` created (empty policy) and deployed (no changes). App connects to Neon (read-only check). Neon database has no tables yet — `npm run db:init` + `npm run db:seed` not run.
 - 2026-09-25 — Polish: fixed step-rail horizontal overflow, dark-surface badge contrast, header wrapping at tablet width, axe contrast/heading issues; added loading state; current_step now = first unfinished step; image-size override clears npm audit. Final lint/typecheck/build + all E2E suites re-run on production build.

@@ -3,7 +3,7 @@
  * Prompts S2-A … S2-D.
  */
 import { val, type ProjectData } from "@/lib/project-data";
-import { bankingProblem, features, numberedFeatures, projectContext, projectName, tidy, v } from "./common";
+import { bankingProblem, features, numberedFeatures, planText, projectContext, projectName, tidy, v } from "./common";
 
 /** S2-A — Review the database/API parts of the plan (new ChatGPT conversation). */
 export function promptS2A(d: ProjectData): string {
@@ -24,7 +24,7 @@ Features:
 ${numberedFeatures(d)}
 
 PROJECT PLAN:
-${v(d, "projectPlan")}
+${planText(d)}
 
 The frontend has already been built.
 
@@ -146,7 +146,7 @@ ${projectContext(d)}
 
 FINAL PROJECT PLAN
 
-${v(d, "projectPlan")}
+${planText(d)}
 
 FINAL BACKEND PLAN
 

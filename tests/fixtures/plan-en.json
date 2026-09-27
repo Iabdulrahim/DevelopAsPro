@@ -1,0 +1,59 @@
+{
+  "project": {
+    "name": "SmartSaver",
+    "purpose": "Help university students build a saving habit.\nThey set goals, log spending and get simple tips.",
+    "targetUser": "University students who receive a monthly allowance"
+  },
+  "mainFeatures": [
+    "Savings Goals – create goals and track progress",
+    "Expense Tracker – log daily spending by category",
+    "Smart Tips: weekly saving tips based on spending"
+  ],
+  "pages": [
+    {
+      "name": "Dashboard",
+      "purpose": "Overview of savings and spending",
+      "features": ["Savings Goals summary", "Expense Tracker summary"],
+      "importantInformation": ["Total saved", "Spent this week", "Next goal deadline"]
+    },
+    {
+      "name": "Goals",
+      "purpose": "Create, edit and delete savings goals",
+      "features": ["Savings Goals"],
+      "importantInformation": ["Goal name", "Target amount", "Progress (%)"]
+    },
+    {
+      "name": "Expenses",
+      "purpose": "Add expenses and see them by category",
+      "features": ["Expense Tracker", "Smart Tips"],
+      "importantInformation": ["Expense list", "Category totals", "Tip of the week"]
+    }
+  ],
+  "dataNeeded": ["Goal name", "Target amount", "Saved amount", "Expense amount", "Expense category", "Expense date"],
+  "databasePlan": [
+    {
+      "tableName": "goals",
+      "purpose": "Stores savings goals",
+      "importantFields": ["id", "title", "target_amount", "saved_amount", "deadline"]
+    },
+    {
+      "tableName": "expenses",
+      "purpose": "Stores logged expenses",
+      "importantFields": ["id", "amount", "category", "spent_at"]
+    }
+  ],
+  "apiPlan": [
+    { "method": "GET", "route": "/api/goals", "purpose": "List goals", "input": "None", "output": "Array of goals" },
+    { "method": "POST", "route": "/api/goals", "purpose": "Create a goal", "input": "title, target_amount, deadline", "output": "The new goal" },
+    { "method": "PATCH", "route": "/api/goals/[id]", "purpose": "Update saved amount", "input": "saved_amount: number", "output": "The updated goal" },
+    { "method": "DELETE", "route": "/api/goals/[id]", "purpose": "Delete a goal", "input": "Goal id in the URL", "output": "{ ok: true }" },
+    { "method": "GET", "route": "/api/expenses", "purpose": "List expenses", "input": "Optional ?category=", "output": "Array of expenses" },
+    { "method": "PUT", "route": "/api/transactions/[id]", "purpose": "Replace an expense", "input": "amount, category", "output": "The expense" }
+  ],
+  "developmentPlan": ["Build the three pages with mock data", "Create the goals and expenses tables", "Connect the Goals page to the API", "Connect the Expenses page", "Add Smart Tips"],
+  "scopeRules": {
+    "mustComplete": ["Goals CRUD", "Expense logging", "Dashboard totals"],
+    "optional": ["Charts on the dashboard"],
+    "doNotAddUnlessExtraTime": ["User accounts", "Notifications"]
+  }
+}

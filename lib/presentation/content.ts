@@ -7,6 +7,7 @@ import type { Locale } from "../i18n/config";
 import { getMessages } from "../i18n/messages";
 import { extractApis, extractPages, extractTables, lines, splitFeature } from "../parsers";
 import { val, type ProjectData } from "../project-data";
+import { apiLines, getPlan, pageNames, tableNames } from "../project-plan";
 import type { PresentationContent, TechLevel } from "./types";
 
 /** Maximum lengths keep every slide readable and prevent text overflow in the PPTX. */
@@ -61,7 +62,12 @@ export function techLevel(d: ProjectData): TechLevel {
   return t === "Simple" || t === "More Technical" ? t : "Balanced";
 }
 
+// Pages/tables/APIs come from the structured Final Project Plan (step 2.2); students who saved the
+// older pasted-text plan fall back to the text extractors. Tables/APIs prefer the later backend plan.
+
 export function projectPages(d: ProjectData): string[] {
+  const plan = getPlan(d);
+  if (plan) return pageNames(plan).slice(0, LIMITS.maxPages);
   const fromPlan = extractPages(val(d, "projectPlan")).map((p) => p.name);
   const pages = fromPlan.length ? fromPlan : lines(val(d, "planPages")).map((l) => l.split(/\s[—–-]\s/)[0]);
   return pages.slice(0, LIMITS.maxPages);
@@ -70,6 +76,8 @@ export function projectPages(d: ProjectData): string[] {
 export function projectTables(d: ProjectData): string[] {
   const fromBackend = extractTables(val(d, "backendPlan"));
   if (fromBackend.length) return fromBackend;
+  const plan = getPlan(d);
+  if (plan) return tableNames(plan);
   const fromPlan = extractTables(val(d, "projectPlan"));
   return fromPlan.length ? fromPlan : lines(val(d, "planTables"));
 }
@@ -77,6 +85,8 @@ export function projectTables(d: ProjectData): string[] {
 export function projectApis(d: ProjectData): string[] {
   const fromBackend = extractApis(val(d, "backendPlan"));
   if (fromBackend.length) return fromBackend;
+  const plan = getPlan(d);
+  if (plan) return apiLines(plan);
   const fromPlan = extractApis(val(d, "projectPlan"));
   return fromPlan.length ? fromPlan : lines(val(d, "planApis"));
 }

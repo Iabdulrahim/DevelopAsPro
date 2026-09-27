@@ -1,6 +1,8 @@
 /**
  * Helpers that read the structured answers students paste from ChatGPT
- * (the formats are dictated by prompts S1-B, S1-D and S2-B), so students don't retype anything.
+ * (the formats are dictated by prompts S1-B and S2-B), so students don't retype anything.
+ * The Final Project Plan (S1-D) is strict JSON — see lib/project-plan.ts; the plan helpers below
+ * only read OLDER saved Markdown plans (`projectPlan`).
  * Every pattern accepts both the English and the Arabic headings used by the localized prompts.
  * Pure functions; they never throw and return only what they can find.
  */
@@ -169,22 +171,6 @@ export function extractApis(plan: string): string[] {
     }
   }
   return unique(apis);
-}
-
-export function extractDataNeeded(plan: string): string {
-  return planSection(plan, "data");
-}
-
-/** Optional structured fields for step 2.2, derived from the pasted plan. */
-export function structurePlan(plan: string) {
-  return {
-    planPages: extractPages(plan)
-      .map((p) => (p.purpose ? `${p.name} — ${p.purpose}` : p.name))
-      .join("\n"),
-    planData: extractDataNeeded(plan),
-    planTables: extractTables(plan).join("\n"),
-    planApis: extractApis(plan).join("\n"),
-  };
 }
 
 /** "Goal Tracker – lets users…" → { name: "Goal Tracker", description: "lets users…" } */

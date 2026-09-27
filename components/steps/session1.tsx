@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { BANKING_PROBLEMS, CARD_STYLES, checklistItems, chosenProblemText, DESIGN_STYLES, DESIGN_THEMES } from "@/lib/course";
-import { extractApis, extractPages, extractTables, parseIdea, structurePlan } from "@/lib/parsers";
+import { parseIdea } from "@/lib/parsers";
 import { val } from "@/lib/project-data";
+import { hasProjectPlan } from "@/lib/project-plan";
 import { Checklist } from "../Checklist";
 import { ChoiceGroup, TextArea, TextField } from "../FormField";
 import { useI18n } from "../I18nProvider";
@@ -192,72 +193,7 @@ export function DiscussPlan() {
 }
 
 // 2.2 -----------------------------------------------------------------------
-export function ProjectPlan() {
-  const { m, prompts } = useI18n();
-  const { text, set, setMany } = useStep();
-  const t = m.s1.plan;
-  const plan = text("projectPlan");
-  const pages = extractPages(plan);
-  const tables = extractTables(plan);
-  const apis = extractApis(plan);
-  const [open, setOpen] = useState(Boolean(text("planPages") || text("planTables")));
-
-  return (
-    <>
-      <PromptCard code="S1-D" title={t.promptTitle} description={t.promptDescription} prompt={prompts.S1D()} tool="chatgpt" destination={t.destination} />
-      <section className="space-y-3 rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
-        <TextArea
-          label={t.label}
-          hint={t.hint}
-          required
-          value={plan}
-          onChange={(v) => set("projectPlan", v)}
-          maxLength={30000}
-          rows={16}
-          placeholder={t.placeholder}
-        />
-        {plan.length > 80 && (
-          <p role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-control bg-sage-soft px-3 py-2 text-sm">
-            <span className="font-bold">{t.found}</span>
-            <span>
-              <CheckIcon className="me-1 inline size-4" />
-              <bdi>{t.pages(pages.length, pages.map((p) => p.name).join(", "))}</bdi>
-            </span>
-            <span>
-              <CheckIcon className="me-1 inline size-4" />
-              {t.tables(tables.length)}
-            </span>
-            <span>
-              <CheckIcon className="me-1 inline size-4" />
-              {t.apis(apis.length)}
-            </span>
-          </p>
-        )}
-        {plan.length > 80 && pages.length > 4 && <p className="text-sm font-semibold text-danger">{t.tooManyPages}</p>}
-      </section>
-
-      <details
-        open={open}
-        onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
-        className="rounded-card border border-line bg-white p-4 shadow-card sm:p-5"
-      >
-        <summary className="cursor-pointer text-lg font-bold">{t.optionalTitle}</summary>
-        <p className="mt-2 text-sm text-navy-soft">
-          <Rich text={t.optionalIntro} />
-        </p>
-        <button type="button" className={`${btn.secondary} mt-3`} disabled={plan.length < 80} onClick={() => setMany(structurePlan(plan))}>
-          <WandIcon className="size-4" /> {t.autoFill}
-        </button>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <TextArea label={t.pagesLabel} value={text("planPages")} onChange={(v) => set("planPages", v)} rows={4} maxLength={5000} />
-          <TextArea label={t.dataLabel} value={text("planData")} onChange={(v) => set("planData", v)} rows={4} maxLength={5000} />
-          <TextArea label={t.tablesLabel} value={text("planTables")} onChange={(v) => set("planTables", v)} rows={4} maxLength={5000} />
-          <TextArea label={t.apisLabel} value={text("planApis")} onChange={(v) => set("planApis", v)} rows={4} maxLength={5000} />
-        </div>
-      </details>
-    </>
-  );
-}
+export { ProjectPlan } from "./ProjectPlanStep";
 
 // 2.3 -----------------------------------------------------------------------
 export function Design() {
@@ -363,7 +299,7 @@ export function BuildFrontend() {
   const t = m.s1.frontend;
   const includes: [string, boolean][] = [
     [t.idea, Boolean(val(data, "projectName") && val(data, "feature1"))],
-    [t.plan, val(data, "projectPlan").length > 80],
+    [t.plan, hasProjectPlan(data)],
     [t.spec, val(data, "uiSpec").length > 80],
   ];
   return (

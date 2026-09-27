@@ -52,7 +52,7 @@ Step definitions (id, route slug, label, title, saved fields, completion rule) a
 | 1.2 | `discuss-problem` | Discuss the Problem | (completion) | **S1-A** (ChatGPT, new chat) |
 | 1.3 | `final-idea` | Structure the Final Idea | `bankingProblem`, `targetUser`, `solution`, `feature1-3`, `whyUseful`, `projectName` | **S1-B** (same chat) + "paste whole answer → auto-fill" |
 | 2.1 | `discuss-plan` | Discuss the Project Plan | (completion) | **S1-C** (same chat) |
-| 2.2 | `project-plan` | Final Project Plan | `projectPlan` + optional `planPages`, `planData`, `planTables`, `planApis` (auto-extractable from the plan) | **S1-D** |
+| 2.2 | `project-plan` | Final Project Plan: paste ChatGPT's JSON answer once → **Auto-Fill Project Plan** → editable plan form | `structuredPlan` (canonical object, see §10b); older students: `projectPlan` text | **S1-D** (strict JSON) |
 | 2.3 | `design` | Design Your Application | `designStyle(+Custom)`, `designTheme`, `designColors`, `designCardStyle`, `designDashboardPriority`, `designSpecialRequest`, `uiSpec` | **S1-E**, then **S1-F** ("Structure Final UI Specification") |
 | 3 | `build-frontend` | Build the Frontend | `frontendChecklist` (5 items) | **S1-G** (Codex) |
 
@@ -128,11 +128,14 @@ lib/
   course-state.ts               loads user + project + progress for server pages
   progress.ts                   lock rules, progress %, current step (pure)
   validation.ts                 live-URL validation/normalisation
-  parsers.ts                    auto-fill parsers for pasted ChatGPT answers/plans
+  project-plan.ts               canonical Final Project Plan schema: JSON template for S1-D, importer
+                                (extract/parse/validate/normalise), save sanitiser, renderer for prompts
+  parsers.ts                    heading parsers for pasted answers (S1-B idea, S2-B backend plan, legacy plan text)
   i18n/{config,messages,server}.ts  locale config, message lookup, cookie reader
   prompts/{en,ar}/{common,session1..4}.ts + prompts/index.ts (getPrompts)
   presentation/{content,practice,pptx,theme}.ts
 scripts/ schema.sql, init-db.ts, seed-students.ts
+tests/   project-plan.test.ts (+ fixtures/) — `npm test` (node:test via tsx, no extra dependencies)
 data/students.example.json
 messages/{en,ar}.ts             ALL interface text, course content, validation and PPTX labels
 assets/ppt/                     brand images used inside generated slides
@@ -161,7 +164,8 @@ auth_sessions    (id text PK  -- sha256 of the cookie token, user_id → users O
                   expires_at timestamptz, created_at timestamptz)
 student_projects (id serial PK, user_id int UNIQUE → users ON DELETE CASCADE,
                   current_session int, current_step text,   -- first unfinished step ("done" when all complete)
-                  project_data jsonb DEFAULT '{}',      -- all answers (flat keys, see lib/project-data.ts)
+                  project_data jsonb DEFAULT '{}',      -- all answers (top-level keys, see lib/project-data.ts;
+                                                        -- `structuredPlan` is a nested object, see §10b)
                   completed_steps jsonb DEFAULT '{}',   -- { stepId: ISO timestamp }
                   final_project_url text, completed boolean, submitted_at timestamptz,
                   created_at timestamptz, updated_at timestamptz)
@@ -214,9 +218,9 @@ student_projects (id serial PK, user_id int UNIQUE → users ON DELETE CASCADE,
 - `*/session1.ts` … `*/session4.ts` — one pure function per prompt (`promptS1A(data)` …
   `promptS3B(data)`, plus the optional `promptS4A` judge-rehearsal prompt), each receiving
   `ProjectData` and returning the full prompt text exactly following the course templates.
-- Arabic structured prompts (S1-B, S1-D, S2-B) ask for Arabic headings that match the Arabic field
+- Arabic structured prompts S1-B and S2-B ask for Arabic headings that match the Arabic field
   labels (e.g. «المشكلة البنكية»); `lib/parsers.ts` reads both languages, and `Method:`/`Route:`
-  stay in English as technical terms.
+  stay in English as technical terms. S1-D uses strict JSON instead (§10b).
 - Completion checks are either **blocking** (required fields) or **warnings** (unticked checklist
   items → "Continue anyway?"), so students are never trapped by an unfinished checklist.
 - Functions are pure, so step components call them on the client for live previews (e.g. design
@@ -225,11 +229,38 @@ student_projects (id serial PK, user_id int UNIQUE → users ON DELETE CASCADE,
   "Paste into Codex"), the prompt, and a Copy button with "Copied" confirmation and clipboard
   fallback (select-all + manual copy message).
 
+## 10b. Final Project Plan import (step 2.2)
+
+```
+S1-D prompt (embeds PLAN_JSON_TEMPLATE) → ChatGPT returns ONE strict JSON object
+→ student pastes the whole answer once → Auto-Fill Project Plan
+→ extract (tolerates ```json fences / short text around it) → parse (safe repairs: raw line breaks,
+  trailing commas) → validate → normalise → map → form state (`structuredPlan`) → autosave → PostgreSQL
+```
+
+- **One canonical schema** in `lib/project-plan.ts`: `project{name,purpose,targetUser}`,
+  `mainFeatures[3]`, `pages[3–4]{name,purpose,features[],importantInformation[]}`, `dataNeeded[]`,
+  `databasePlan[]{tableName,purpose,importantFields[]}`, `apiPlan[]{method,route,purpose,input,output}`,
+  `developmentPlan[]`, `scopeRules{mustComplete[],optional[],doNotAddUnlessExtraTime[]}`.
+  The same object is the prompt schema, the parser target, the form state and the saved JSONB value.
+- **Keys are language-neutral English machine keys**; values may be Arabic or English. The Arabic S1-D
+  tells ChatGPT to keep the keys (and method/route/table/field names) in English.
+- **Atomic import:** the form changes only after parsing and validation both succeed; errors are
+  specific (not found / cut off / older format / list of missing fields) and keep the pasted text.
+  Importing over an existing plan asks for confirmation.
+- Every field stays editable (pages 3↔4, add/remove tables and APIs). Saves are sanitised by
+  `coercePlan`; "Save & Continue" requires `planIssues(plan)` to be empty.
+- Downstream: prompts call `planText(d)` (renders the plan in the prompt's language, or falls back to
+  the older `projectPlan` text); Session 2 review and presentation use `getPlan(d)`.
+- **Older data:** students who saved the pre-JSON Markdown plan keep it (`projectPlan`, editable in a
+  "older text format" panel) and every later step still reads it. Pasting Markdown into the importer
+  is recognised and answered with "copy the prompt again" — it is not parsed into the form.
+
 ## 11. Presentation-generation architecture (`lib/presentation/`)
 
 - `content.ts` — `buildPresentationContent(data)` derives the 7 slides from saved data
-  (feature name/description split, pages/tables/APIs extracted from the saved plans via
-  `lib/parsers.ts`, demo steps, AI-process bullets, tech-detail level, highlighted feature).
+  (feature name/description split, pages/tables/APIs from the structured plan — or, for older
+  data, extracted from the saved text via `lib/parsers.ts` — demo steps, AI-process bullets, tech-detail level, highlighted feature).
   Students can edit it in step 4.2; the edited version is stored in `presContent` and a
   "Reset to generated" button restores defaults.
 - `pptx.ts` — server-side `pptxgenjs` builds a 16:9 deck using the CamelCode palette, Roboto,
@@ -339,4 +370,5 @@ logos, mascots, lesson PPT template):
 - [x] English ⇄ Arabic switch keeps project, progress and step; RTL layout; Arabic prompts
 - [x] Language persists across refresh and logout/login (cookie)
 - [x] Arabic PPTX rendered in PowerPoint (RTL, fonts, no overflow, URL/QR placement)
-- [x] `npm run lint`, `npm run typecheck`, `npm run build` pass
+- [x] Step 2.2 JSON Auto-Fill (EN + AR), atomic failures, persistence and downstream prompts/PPTX
+- [x] `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` pass

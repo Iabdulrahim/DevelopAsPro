@@ -5,6 +5,7 @@
 import { chosenProblemText } from "@/lib/course";
 import { en as messages } from "@/messages/en";
 import { val, type FieldKey, type ProjectData } from "@/lib/project-data";
+import { getPlan, renderPlan, type PlanLabels } from "@/lib/project-plan";
 
 export const MISSING = "(not saved yet — complete the earlier step first)";
 
@@ -51,6 +52,46 @@ ${numberedFeatures(d)}
 
 Why It Is Useful:
 ${v(d, "whyUseful")}`;
+}
+
+const PLAN_LABELS: PlanLabels = {
+  title: "PROJECT PLAN",
+  project: "Project",
+  projectName: "Project Name",
+  projectPurpose: "Project Purpose",
+  targetUser: "Target User",
+  mainFeatures: "Main Features",
+  pages: "Application Pages",
+  page: (n) => `Page ${n}`,
+  pageName: "Name",
+  pagePurpose: "Purpose",
+  pageFeatures: "Features on this page",
+  pageInformation: "Important information shown",
+  dataNeeded: "Data Needed",
+  database: "Database Plan",
+  table: (n) => `Table ${n}`,
+  tableName: "Table Name",
+  tablePurpose: "Purpose",
+  tableFields: "Important Fields",
+  api: "API Plan",
+  endpoint: (n) => `Endpoint ${n}`,
+  method: "Method",
+  route: "Route",
+  apiPurpose: "Purpose",
+  input: "Input",
+  output: "Output",
+  developmentPlan: "Development Plan",
+  scopeRules: "Scope Rules",
+  mustComplete: "MUST complete",
+  optional: "OPTIONAL",
+  doNotAdd: "Do NOT add unless extra time remains",
+  none: "(none)",
+};
+
+/** The saved Final Project Plan as readable text (structured plan first, older pasted text as fallback). */
+export function planText(d: ProjectData): string {
+  const plan = getPlan(d);
+  return plan ? renderPlan(plan, PLAN_LABELS) : v(d, "projectPlan");
 }
 
 export { tidy } from "../shared";
