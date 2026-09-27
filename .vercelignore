@@ -1,0 +1,14 @@
+# Never upload secrets or the real student list with `vercel deploy`
+.env*
+!.env.example
+data/students.json
+.neon
+.vercel
+
+# Not needed to build or run the app
+New - Brand Guideline CamelCode/
+.claude/
+tests/
+node_modules/
+.next/
+*.tsbuildinfo

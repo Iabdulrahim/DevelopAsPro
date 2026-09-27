@@ -133,8 +133,13 @@ prompt (no fragile Markdown→form parser was kept).
 - [x] Verified account isolation (camelcode1–4 are four separate records; each account sees and stores only its own data)
 - [x] Tested representative logins on the production build against the test branch: noor, abdulrahman1, mohammed, camelcode1, camelcode4 (login, own session, blank project for new accounts, existing data kept, logout, login again restores progress, wrong password rejected) — 47/47
 
-## Not done here (needs the instructor's accounts)
-- Actual Vercel deployment and production Neon database creation (instructions in README.md).
+## Deployment (2026-09-27)
+- [x] Production Neon database (`plain-star-18785774` / `production`): tables created, 24 accounts
+- [x] Vercel project `develop-as-pro` (team "Abdulrahim's projects"), connected to GitHub `Iabdulrahim/DevelopAsPro` (pushes to `main` deploy to production)
+- [x] `DATABASE_URL` set as a Secret for the Production environment only (preview deployments have no database access)
+- [x] `.vercelignore` keeps `data/students.json`, `.env*` and the brand-source folder out of CLI uploads
+- [x] Live at https://develop-as-pro.vercel.app — verified: public, login/wrong password, database save → logout → login restores, Arabic RTL, step 2.2 loads, PPTX API refuses anonymous requests, `/data/students.json` not served
+- [ ] Live PPTX download not yet checked on Vercel (needs an account that has reached Session 4)
 
 ## Log
 - 2026-09-27 — Step 2.2 Auto-Fill rebuilt on a strict-JSON contract (see section above). Verified on the production build against a temporary schema-only Neon branch (`e2e-plan-import`, expires 2026-09-28): browser E2E 91/91 (EN + AR import, errors, edits, persistence, legacy student) and downstream 73/73 (S1-G, S2-A…S2-D, Session 2 review, presentation + PPTX), no console errors, no horizontal overflow at 1366/390 px (LTR + RTL). `npm test` 27/27; lint, typecheck, build pass.
