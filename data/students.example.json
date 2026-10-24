@@ -1,4 +1,5 @@
 [
-  { "username": "student01", "password": "student01", "displayName": "Student 01" },
-  { "username": "student02", "password": "student02", "displayName": "Student 02" }
+  { "username": "student01", "password": "student01", "displayName": "Student 01", "courses": ["qiib"] },
+  { "username": "student02", "password": "student02", "displayName": "Student 02", "courses": ["abp"] },
+  { "username": "student03", "password": "student03", "displayName": "Student 03", "courses": ["qiib", "abp"] }
 ]

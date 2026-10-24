@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { saveStepAction, type SaveResult } from "@/app/(course)/actions";
+import type { CourseId } from "@/lib/courses";
 import { formatTime } from "@/lib/i18n/config";
-import type { FieldKey, ProjectData } from "@/lib/project-data";
 import { useI18n } from "../I18nProvider";
 import { AlertIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, SaveIcon } from "../icons";
 import { StatusBadge } from "../StatusBadge";
@@ -15,18 +15,24 @@ import { StepContext, type StepContextValue, type StepExtras } from "./StepConte
 
 export type StepMeta = {
   id: string;
+  course: CourseId;
   session: number;
+  /** "Session 2" / "Workshop 2" in the interface language */
+  unitLabel: string;
   sessionTitle: string;
   label: string;
   title: string;
   summary: string;
   output: string;
-  fields: readonly FieldKey[];
+  fields: readonly string[];
+  /** Completed through its own in-step button (e.g. Submit) instead of "Save & Continue". */
+  ownCompletion: boolean;
 };
 
 type Props = {
   step: StepMeta;
-  savedData: ProjectData;
+  crumbs: { courseName: string; courseHref: string; unitHref: string };
+  savedData: Record<string, unknown>;
   completed: boolean;
   prevHref?: string;
   nextTitle?: string;
@@ -37,10 +43,8 @@ type Props = {
 type Status = "saved" | "dirty" | "saving" | "error";
 
 const AUTOSAVE_MS = 1200;
-/** Steps whose completion happens through their own button instead of "Save & Continue". */
-const NO_CONTINUE = new Set(["s4-submit"]);
 
-export function StepShell({ step, savedData, completed, prevHref, nextTitle, extras, rail }: Props) {
+export function StepShell({ step, crumbs, savedData, completed, prevHref, nextTitle, extras, rail }: Props) {
   const router = useRouter();
   const { m, locale } = useI18n();
   const connectionError = m.shell.connectionProblem;
@@ -82,7 +86,7 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
       if (inFlight.current) await inFlight.current.catch(() => undefined);
       const sentVersion = version.current;
       setStatus("saving");
-      const p = saveStepAction({ stepId: step.id, values: valuesRef.current, complete, confirmed }).catch(
+      const p = saveStepAction({ courseId: step.course, stepId: step.id, values: valuesRef.current, complete, confirmed }).catch(
         (): SaveResult => ({ ok: false, code: "server", error: connectionError }),
       );
       inFlight.current = p;
@@ -95,7 +99,7 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
       } else if (res.code === "confirm" || res.code === "validation") {
         // Values were not written when validation stops completion — save them as a draft.
         if (complete) {
-          const draft = await saveStepAction({ stepId: step.id, values: valuesRef.current, complete: false }).catch(() => null);
+          const draft = await saveStepAction({ courseId: step.course, stepId: step.id, values: valuesRef.current, complete: false }).catch(() => null);
           if (draft?.ok) {
             savedVersion.current = Math.max(savedVersion.current, sentVersion);
             setSavedAt(draft.savedAt);
@@ -107,7 +111,7 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
       }
       return res;
     },
-    [step.id, connectionError],
+    [step.id, step.course, connectionError],
   );
 
   // Debounced autosave
@@ -144,7 +148,7 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
     setBusy(false);
     if (res.ok) {
       setConfirm(null);
-      router.push(res.nextHref ?? "/dashboard");
+      router.push(res.nextHref ?? crumbs.courseHref);
       router.refresh();
     } else if (res.code === "confirm") setConfirm(res.warning);
     else setError({ message: res.error, auth: res.code === "auth" });
@@ -156,9 +160,10 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
     router.push(prevHref);
   }
 
-  const data = useMemo<ProjectData>(() => ({ ...savedData, ...values }) as ProjectData, [savedData, values]);
+  const data = useMemo(() => ({ ...savedData, ...values }), [savedData, values]);
 
-  const ctx: StepContextValue = {
+  const ctx: StepContextValue<Record<string, unknown>, string> = {
+    course: step.course,
     values,
     data,
     text: (k) => (typeof values[k] === "string" ? (values[k] as string) : ""),
@@ -195,14 +200,20 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
         <nav aria-label={m.common.breadcrumb} className="mb-3 text-sm text-navy-soft">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
-              <Link href="/dashboard" className="hover:text-navy hover:underline">
-                {m.common.dashboard}
+              <Link href="/courses" className="hover:text-navy hover:underline">
+                {m.common.myCourses}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href={`/session/${step.session}`} className="hover:text-navy hover:underline">
-                {m.common.session(step.session)}
+              <Link href={crumbs.courseHref} className="hover:text-navy hover:underline">
+                {crumbs.courseName}
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <Link href={crumbs.unitHref} className="hover:text-navy hover:underline">
+                {step.unitLabel}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
@@ -220,7 +231,7 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
             <img src="/brand/chevron-outline.png" alt="" className="h-28 w-auto" />
           </div>
           <p className="text-sm font-semibold text-navy-soft">
-            {m.common.session(step.session)} · {step.sessionTitle}
+            {step.unitLabel} · {step.sessionTitle}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <span className="font-display rounded-control bg-navy px-2.5 pt-1 text-xl leading-7 font-extrabold text-orange">
@@ -280,8 +291,8 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
               <ArrowLeftIcon className="size-4" /> {m.common.back}
             </button>
           ) : (
-            <Link href={`/session/${step.session}`} className={btn.ghost}>
-              <ArrowLeftIcon className="size-4" /> {m.common.session(step.session)}
+            <Link href={crumbs.unitHref} className={btn.ghost}>
+              <ArrowLeftIcon className="size-4" /> {step.unitLabel}
             </Link>
           )}
           <p
@@ -299,7 +310,7 @@ export function StepShell({ step, savedData, completed, prevHref, nextTitle, ext
                 <SaveIcon className="size-4" /> {status === "error" ? m.common.retrySave : m.common.save}
               </button>
             )}
-            {!NO_CONTINUE.has(step.id) && (
+            {!step.ownCompletion && (
               <button
                 type="button"
                 onClick={() => saveAndContinue(false)}

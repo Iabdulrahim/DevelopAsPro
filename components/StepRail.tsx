@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { stepHref, stepText } from "@/lib/course";
+import { stepHref, stepText, type CourseId } from "@/lib/courses";
 import type { Messages } from "@/lib/i18n/messages";
 import type { SessionProgress } from "@/lib/progress";
 import { CheckIcon, LockIcon } from "./icons";
 
-/** Horizontal step navigation for one session. Scrolls sideways on small screens. Server component. */
-export function StepRail({ session, activeId, m }: { session: SessionProgress; activeId?: string; m: Messages }) {
+/** Horizontal step navigation for one session/workshop. Scrolls sideways on small screens. Server component. */
+export function StepRail({ course, session, activeId, m }: { course: CourseId; session: SessionProgress; activeId?: string; m: Messages }) {
   return (
-    <nav aria-label={m.stepPage.railLabel(session.number)} className="relative -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+    <nav aria-label={m.units[course].railLabel(session.number)} className="relative -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
       <ol className="flex min-w-max gap-2">
         {session.steps.map(({ step, completed, accessible }) => {
           const active = step.id === activeId;

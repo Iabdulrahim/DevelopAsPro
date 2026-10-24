@@ -1,8 +1,39 @@
-# PROJECT PLAN — QIIB AI Banking Challenge Companion
+# PROJECT PLAN — App Studio by CamelCode
 
-**نادي الدولي الإسلامي للبرمجة – المستوى المتقدم** · built by CamelCode
+**App Studio** is one Next.js application that hosts several guided courses. It currently has
+two courses:
 
-## 1. Product goal
+| Course id | Name (subtitle) | Units | Steps | Project storage |
+|---|---|---|---|---|
+| `qiib` | **QIIB Advanced** (Banking Challenge) — the original course | 4 sessions | 22 | `student_projects` (unchanged) |
+| `abp` | **ABP** (Build Your Own App) — includes the **App Builder** in Workshop 1 | 5 workshops | 27 | `course_projects` |
+
+Both courses share authentication, the app shell, localization, the step frame (autosave, Save,
+Save & Continue, locking), prompt cards, checklists, forms and the PPTX deck helpers. Each course
+has its own steps, data model, prompts, validation, progress and presentation. Part A below
+describes the platform; sections 1–17 describe the QIIB course (unchanged behaviour); sections
+18–21 describe ABP, the admin system and image storage.
+
+## 0. App Studio platform
+
+- **Course registry** — `lib/courses.ts` (`COURSES`, `findStep`, `stepHref`, `unitText`, …).
+  Shared step types in `lib/steps.ts`. QIIB steps: `lib/course.ts`; ABP steps: `lib/abp/course.ts`.
+  Step ids are unique across courses (`s1-…`/`s4-…` for QIIB, `abp-…` for ABP).
+- **Roles** — `users.role` is `student` or `admin` (same login page). `users.active=false` blocks login.
+- **Enrollments** — `course_enrollments (user_id, course_id, active)`. A student can open a course
+  only with an *active* enrollment (`lib/access.ts → courseAccess`, enforced in
+  `lib/course-state.ts`, every server action and route handler). Removing an enrollment sets
+  `active=false`; project data is never deleted.
+- **Landing** — after login: admin → `/admin`; one course → `/courses/<id>`; several or none →
+  `/courses` (My Courses, with a friendly "no course yet" message).
+- **Per-course progress** — `computeProgress(courseId, completed, mode)`; courses never affect each other.
+- **Persistence** — `lib/course-projects.ts` dispatches by course: QIIB → `student_projects`
+  (the original one-row-per-student table, untouched), other courses → `course_projects`
+  `UNIQUE (user_id, course_id)`.
+- **Old links** — `/session/:n` and `/session/:n/:step` redirect (307) to `/courses/qiib/...`
+  (`next.config.ts`).
+
+## 1. Product goal (QIIB Advanced course)
 
 A production-ready course companion used by every student during the 4-session QIIB Coding
 Club Advanced Level course. It takes each student from a banking problem to a deployed
@@ -45,7 +76,7 @@ Learning flow: **THINK → DEFINE → ASK AI → DECIDE → BUILD → TEST → I
 Step definitions (id, route slug, label, title, saved fields, completion rule) are in
 `lib/course.ts`. Prompt generators are in `lib/prompts/`.
 
-### Session 1 — Think, Plan & Build the UI  (`/session/1/...`)
+### Session 1 — Think, Plan & Build the UI  (`/courses/qiib/session/1/...`)
 | Label | Slug | Step | Saves | Prompt |
 |---|---|---|---|---|
 | 1.1 | `choose-problem` | Choose Your Banking Problem (8 options + Other) | `problemChoice`, `customProblem` | — |
@@ -56,7 +87,7 @@ Step definitions (id, route slug, label, title, saved fields, completion rule) a
 | 2.3 | `design` | Design Your Application | `designStyle(+Custom)`, `designTheme`, `designColors`, `designCardStyle`, `designDashboardPriority`, `designSpecialRequest`, `uiSpec` | **S1-E**, then **S1-F** ("Structure Final UI Specification") |
 | 3 | `build-frontend` | Build the Frontend | `frontendChecklist` (5 items) | **S1-G** (Codex) |
 
-### Session 2 — Make It Full-Stack  (`/session/2/...`)
+### Session 2 — Make It Full-Stack  (`/courses/qiib/session/2/...`)
 | Label | Slug | Step | Saves | Prompt |
 |---|---|---|---|---|
 | 1 | `review-plan` | Review the Technical Plan (shows saved data/DB/API plan) | `backendNotes` (optional) | **S2-A** (ChatGPT) |
@@ -65,7 +96,7 @@ Step definitions (id, route slug, label, title, saved fields, completion rule) a
 | 4 | `first-feature` | First Complete Feature | `firstFeature`, `firstFeatureChecklist` (6 items) | — |
 | 5 | `remaining-features` | Complete Remaining Features | `session2Checklist` (7 items) | **S2-D** (Codex) |
 
-### Session 3 — Test, Improve & Launch  (`/session/3/...`)  BREAK IT → FIX IT → IMPROVE IT → DEPLOY IT
+### Session 3 — Test, Improve & Launch  (`/courses/qiib/session/3/...`)  BREAK IT → FIX IT → IMPROVE IT → DEPLOY IT
 | Label | Slug | Step | Saves | Prompt |
 |---|---|---|---|---|
 | 1 | `self-test` | Self Testing (12-item checklist + notes) | `selfTest`, `selfTestNotes` | — |
@@ -74,7 +105,7 @@ Step definitions (id, route slug, label, title, saved fields, completion rule) a
 | 4 | `final-improvement` | Final Improvement (optional, can skip) | `finalImprovement`, `finalImprovementStatus` | **S3-B** (Codex) |
 | 5 | `launch` | Launch: GitHub → Vercel → Live URL | `deployChecklist`, `vercelUrl` (validated, also stored in `final_project_url`), `launchChecklist` | — |
 
-### Session 4 — Present & Compete  (`/session/4/...`)
+### Session 4 — Present & Compete  (`/courses/qiib/session/4/...`)
 | Label | Slug | Step | Saves |
 |---|---|---|---|
 | 1 | `presentation-preferences` | Presentation Preferences (pre-filled) | `presStudentName`, `presProjectName`, `presTagline`, `presStyle`, `presHighlight`, `presTechLevel` |
@@ -88,107 +119,110 @@ Presentation & Explanation 10 · Total 30) is shown on the Session 4 overview an
 
 ## 4. Application architecture
 
-One deployable Next.js 16 application (App Router, TypeScript, React 19, Tailwind CSS v4).
-
 ```
-Browser (React client components: forms, autosave, copy buttons)
-   │  Server Actions (save step, submit, login, logout)   │  GET /api/presentation (pptx)
-   ▼                                                      ▼
-Next.js server (server components, actions, route handler) — lib/auth, lib/project
+Browser (React client components: step forms, App Builder, admin forms)
+   │  Server Actions (save step, submit, approve design, admin actions, login, logout)
+   │  Route Handlers (/api/presentation, /api/abp/presentation, /api/abp/designs/:page, /api/abp/export)
+   ▼
+Next.js server — lib/auth (roles), lib/access, lib/course-state (enrollment + progress),
+                 lib/course-projects (per-course storage), lib/admin/queries, lib/abp/designs-db
    │  plain parameterised SQL via `postgres`
    ▼
-Neon PostgreSQL (users, auth_sessions, student_projects)
+Neon PostgreSQL (users, auth_sessions, student_projects, course_enrollments, course_projects, abp_design_images)
 ```
 
 ### Folder structure
 ```
 app/
   layout.tsx, globals.css (brand tokens), icon.png, fonts/
-  page.tsx                      → redirects to /dashboard or /login
-  login/                        page + client form + server action
-  (course)/layout.tsx           auth guard + AppShell (header, user, logout)
-  (course)/actions.ts           saveStepAction, submitProjectAction, logoutAction
-  (course)/dashboard/page.tsx
-  (course)/session/[session]/page.tsx          session overview
-  (course)/session/[session]/[step]/page.tsx   step page → step component
-  (course)/error.tsx, loading.tsx; app/error.tsx, global-error.tsx, not-found.tsx
-  locale-actions.ts             setLocaleAction (language cookie)
-  api/presentation/route.ts     generates & downloads the .pptx
-components/                     AppShell, ProgressBar, SessionCard, StatusBadge, PromptCard,
-                                CopyButton, Checklist, FormField, StepShell (step frame + save bar),
-                                ProjectSummaryCard, Rubric, I18nProvider, LanguageSwitcher, Rich, icons …
-components/steps/               one client component per step
+  page.tsx                        → /dashboard or /login
+  login/                          page + client form + server action (role-aware redirect)
+  (course)/layout.tsx             auth guard + AppShell
+  (course)/actions.ts             saveStepAction(courseId…), submitProjectAction(courseId), logoutAction
+  (course)/abp-actions.ts         setDesignApprovalAction (ABP)
+  (course)/dashboard/page.tsx     landing redirect
+  (course)/courses/page.tsx       My Courses
+  (course)/courses/[course]/page.tsx                       course dashboard
+  (course)/courses/[course]/session/[session]/page.tsx     session / workshop overview
+  (course)/courses/[course]/session/[session]/[step]/page.tsx   step page → StepShell
+  (course)/courses/[course]/blueprint/page.tsx             ABP Project Blueprint
+  admin/                          layout (requireAdmin), overview, courses/[course] (+content), students, students/[id], actions.ts
+  api/presentation/route.ts       QIIB .pptx
+  api/abp/presentation/route.ts   ABP .pptx (with approved designs)
+  api/abp/designs/[pageId]/route.ts   private design image GET / upload POST
+  api/abp/export/route.ts         blueprint .md / .json / Codex package .zip
+components/                       AppShell, PromptCard, StepShell, SessionCard, StepRail, FormBlocks, …
+components/steps/                 QIIB step components + registry (all courses)
+components/abp/                   ABP step components (w1…w5), previews, SchemaDiagram, DesignUploader, …
+components/admin/controls.tsx     bulk student form, enrol, reset password, activate, confirm button
 lib/
-  db.ts                         postgres client (server-only)
-  auth.ts                       login, sessions, requireUser (server-only)
-  password.ts                   scrypt hash/verify (node:crypto)
-  project.ts                    load/save project, complete steps (server-only)
-  project-data.ts               ProjectData type + field specs + sanitising
-  course.ts                     sessions/steps/fields/validation (pure)
-  course-state.ts               loads user + project + progress for server pages
-  progress.ts                   lock rules, progress %, current step (pure)
-  validation.ts                 live-URL validation/normalisation
-  project-plan.ts               canonical Final Project Plan schema: JSON template for S1-D, importer
-                                (extract/parse/validate/normalise), save sanitiser, renderer for prompts
-  parsers.ts                    heading parsers for pasted answers (S1-B idea, S2-B backend plan, legacy plan text)
-  i18n/{config,messages,server}.ts  locale config, message lookup, cookie reader
-  prompts/{en,ar}/{common,session1..4}.ts + prompts/index.ts (getPrompts)
-  presentation/{content,practice,pptx,theme}.ts
-scripts/ schema.sql, init-db.ts, seed-students.ts
-tests/   project-plan.test.ts (+ fixtures/) — `npm test` (node:test via tsx, no extra dependencies)
-data/students.example.json
-messages/{en,ar}.ts             ALL interface text, course content, validation and PPTX labels
-assets/ppt/                     brand images used inside generated slides
-public/brand/                   logos, mascot, chevrons for the web UI
+  steps.ts, courses.ts, access.ts, progress.ts, course-state.ts, course-projects.ts, enrollments.ts
+  course.ts, project.ts, project-data.ts, project-plan.ts, parsers.ts      (QIIB)
+  abp/ options, data, idea, pages, theme, database, api-plan, designs, images, routes, blueprint, course, designs-db
+  admin/ accounts.ts (validation, pure), queries.ts (server-only SQL)
+  json-import.ts                  shared tolerant JSON extraction (QIIB plan + ABP imports)
+  zip.ts                          minimal STORE zip writer (Codex package)
+  prompts/{en,ar}/…               QIIB session1..4 + ABP abp-common, abp1..abp5; index.ts, abp.ts
+  presentation/                   QIIB content/pptx/practice, ABP abp-types/abp-content/abp-pptx, theme
+messages/{en,ar}.ts + admin.{en,ar}.ts + abp.{en,ar}.ts   all interface text (typed parity)
+scripts/ schema.sql, init-db.ts, seed-students.ts, create-admin.ts
+tests/   project-plan, platform, abp (+ tests/server/presentation with a server-only stub)
 ```
 
 ## 5. Routes
 
 | Route | Purpose |
 |---|---|
-| `/login` | Username/password sign-in. No sign-up/forgot-password. |
-| `/dashboard` | Welcome, overall progress, current step, session cards. |
-| `/session/[1-4]` | Session overview: goal, step list with status, lock notice. |
-| `/session/[n]/[slug]` | A step page. Locked steps show a friendly lock screen. |
-| `/api/presentation` | `GET` → generates the signed-in student's `.pptx`. |
+| `/login` | One sign-in page for students and admins. No sign-up. |
+| `/dashboard` | Landing redirect (admin / one course / My Courses). |
+| `/courses` | My Courses (or "no course assigned yet"); `?denied=` notice. |
+| `/courses/[course]` | Course dashboard: progress, continue, sessions/workshops, project summary. |
+| `/courses/[course]/session/[n]` | Session/workshop overview. |
+| `/courses/[course]/session/[n]/[slug]` | A step page; locked steps show a lock screen. |
+| `/courses/abp/blueprint` | ABP Project Blueprint (copy, .md, .json, .zip, design images). |
+| `/admin`, `/admin/courses/[course]`, `/admin/courses/[course]/content`, `/admin/students`, `/admin/students/[id]` | Admin. |
+| `/session/...` | Old QIIB links → 307 redirect to `/courses/qiib/session/...`. |
 
-Protected pages: `(course)/layout.tsx` redirects unauthenticated users to `/login`; every
-server action and the route handler re-check the session independently.
+Protection: `(course)/layout.tsx` requires a signed-in user; `admin/layout.tsx` requires an admin;
+every page/action/route re-checks role, enrollment and step locking on the server.
 
 ## 6. Database design
 
 ```sql
-users            (id serial PK, username text UNIQUE, password_hash text, display_name text,
-                  created_at timestamptz)
-auth_sessions    (id text PK  -- sha256 of the cookie token, user_id → users ON DELETE CASCADE,
-                  expires_at timestamptz, created_at timestamptz)
-student_projects (id serial PK, user_id int UNIQUE → users ON DELETE CASCADE,
-                  current_session int, current_step text,   -- first unfinished step ("done" when all complete)
-                  project_data jsonb DEFAULT '{}',      -- all answers (top-level keys, see lib/project-data.ts;
-                                                        -- `structuredPlan` is a nested object, see §10b)
-                  completed_steps jsonb DEFAULT '{}',   -- { stepId: ISO timestamp }
-                  final_project_url text, completed boolean, submitted_at timestamptz,
-                  created_at timestamptz, updated_at timestamptz)
+users              (id, username UNIQUE, password_hash, display_name, created_at,
+                    role text DEFAULT 'student' CHECK (role IN ('student','admin')), active boolean DEFAULT true)
+auth_sessions      (id = sha256(token), user_id → users, expires_at, created_at)
+student_projects   -- QIIB, unchanged: one row per student (user_id UNIQUE), project_data, completed_steps, …
+course_enrollments (user_id → users, course_id text, active boolean, enrolled_at, updated_at, PK (user_id, course_id))
+course_projects    (id, user_id → users, course_id, current_session, current_step, project_data jsonb,
+                    completed_steps jsonb, final_project_url, completed, submitted_at, created_at, updated_at,
+                    UNIQUE (user_id, course_id))
+abp_design_images  (user_id → users, page_id, mime CHECK png/jpeg/webp, bytes bytea, byte_size ≤ 3 MB,
+                    width, height, sha256, created_at, updated_at, PK (user_id, page_id))
 ```
 
-- Saves use `project_data = project_data || $patch` (top-level merge) so each step only writes
-  its own keys and never overwrites other steps.
-- Each step can only write the keys it declares in `lib/course.ts`; values are type-checked and
-  length-capped in `lib/project-data.ts`.
-- `scripts/schema.sql` is idempotent (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`);
-  re-running `db:init` never deletes data. The seed script upserts users only and never touches
-  projects.
+- `scripts/schema.sql` is additive and idempotent (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT
+  EXISTS`, guarded constraint). It never drops anything and never rewrites QIIB projects.
+- **Backfill**: student accounts with *no* enrollment rows (= accounts created before enrollments
+  existed) are enrolled in `qiib`. Accounts created by the admin dashboard or `db:seed` always get
+  an enrollment row, and removed enrollments keep their inactive row, so re-running never re-adds anyone.
+- Saves use `project_data = project_data || $patch` (top-level merge) in both project tables, so a
+  step only writes its own keys. Each course sanitises with its own field specs
+  (`lib/project-data.ts` for QIIB, `lib/abp/data.ts` for ABP).
 
 ## 7. Authentication approach
 
-- Accounts come from the instructor (`data/students.json`, format in
-  `data/students.example.json`) via `npm run db:seed`.
-- Passwords are hashed with Node's built-in `crypto.scrypt` (zero dependencies).
+- Students: created by the admin dashboard (bulk form) or `npm run db:seed` (`data/students.json`,
+  optional `"courses"` per entry). Admin: `npm run db:admin` with the password in a temporary
+  `ADMIN_PASSWORD` environment variable (never in source code; never resets an existing password
+  unless `--reset-password` is passed).
+- Passwords are hashed with Node's built-in `crypto.scrypt`; plaintext is never stored or shown.
+  Admin password resets set a new password and sign the student out everywhere.
 - Login creates a random 32-byte token; its SHA-256 is stored in `auth_sessions`, the raw token is
-  set as an `httpOnly`, `sameSite=lax`, `secure` (in production) cookie for 30 days.
-- `getCurrentUser()` joins cookie → session → user; expired/unknown sessions redirect to
-  `/login?expired=1` (stale session message). Logout deletes the session row and cookie.
-- No `SESSION_SECRET` is needed because sessions are opaque random tokens looked up server-side.
+  set as an `httpOnly`, `sameSite=lax`, `secure` (in production) cookie (`qiib_session`, name kept
+  so existing sessions stay valid) for 30 days. Deactivated accounts cannot log in and lose sessions.
+- `getCurrentUser()` joins cookie → session → active user (with role). `requireAdmin()` guards admin
+  pages; `getAdminUser()` guards every admin server action.
 
 ## 8. Data persistence
 
@@ -200,14 +234,14 @@ student_projects (id serial PK, user_id int UNIQUE → users ON DELETE CASCADE,
 
 ## 9. Progress & locking (`lib/progress.ts`)
 
-- Steps are ordered globally (22 steps). Progress % = completed steps / total steps.
-- Current step = first incomplete step.
-- A step is accessible when it is completed or every earlier step is completed
-  (sequential mode). A session is unlocked when its first step is accessible, so Session 2
-  unlocks exactly when Session 1 is complete, and so on.
+- Computed **per course** from that course's `completed_steps` (QIIB 22 steps, ABP 27).
+  Progress % = completed / total of that course.
+- Current step = first incomplete step of the course.
+- A step is accessible when it is completed or every earlier step of the same course is completed
+  (sequential mode). A session/workshop unlocks exactly when the previous one is complete.
 - Completed steps are always re-openable and editable.
-- Change behaviour in one place: `LOCK_MODE` (`"sequential"` default, `"session"` = steps free
-  inside unlocked sessions, `"open"` = everything open; env override `COURSE_LOCK_MODE`).
+- `LOCK_MODE` (`"sequential"` default, `"session"`, `"open"`; env override `COURSE_LOCK_MODE`)
+  applies to every course.
 
 ## 10. Prompt-generation architecture (`lib/prompts/`)
 
@@ -336,10 +370,10 @@ logos, mascots, lesson PPT template):
 
 ## 15. Deployment approach
 
-- Vercel (Next.js preset) + Neon PostgreSQL. Only env var: `DATABASE_URL`
-  (optional `COURSE_LOCK_MODE`).
-- `npm run db:init` then `npm run db:seed` against the production `DATABASE_URL`.
-- Full instructions in `README.md`.
+- Vercel (Next.js preset) + Neon PostgreSQL. Env var: `DATABASE_URL` (optional `COURSE_LOCK_MODE`).
+- Before deploying this version: `npm run db:init` (adds the App Studio tables/columns and enrols
+  existing students in QIIB), then `ADMIN_PASSWORD=… npm run db:admin` once, against the production
+  `DATABASE_URL`. Details in `README.md` → "Upgrading production to App Studio".
 
 ## 16. Implementation phases
 
@@ -372,3 +406,71 @@ logos, mascots, lesson PPT template):
 - [x] Arabic PPTX rendered in PowerPoint (RTL, fonts, no overflow, URL/QR placement)
 - [x] Step 2.2 JSON Auto-Fill (EN + AR), atomic failures, persistence and downstream prompts/PPTX
 - [x] `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` pass
+
+
+## 18. ABP — Build Your Own App
+
+Five 2-hour workshops (`lib/abp/course.ts`); philosophy THINK → PLAN → DESIGN → BUILD → CONNECT → TEST → LAUNCH.
+
+| Workshop | Steps (id) | Saved output |
+|---|---|---|
+| 1 From Idea to App Design (**App Builder**) | 1.1 `abp-idea-choose` · 1.2 `abp-idea-refine` · 1.3 `abp-pages` · 1.4 `abp-layouts` · 1.5 `abp-theme` · 1.6 `abp-design-prompts` · 1.7 `abp-design-upload` | category/idea/users, `idea` (strict JSON), `pagePlan` 1–3 pages (strict JSON), `pageLayouts`, `appTheme`, design images + approvals |
+| 2 Build Your App Interface | 2.1 review · 2.2 prepare · 2.3 Codex prompt + package · 2.4 checklist · 2.5 improve | checklists, differences, notes |
+| 3 Design and Connect Your Database | 3.1 data · 3.2 schema builder · 3.3 relationships + diagram · 3.4 SQL + Codex · 3.5 checklist | `dbSchema` (tables, fields, one-to-many relations) |
+| 4 Make Your App Work | 4.1 data flow · 4.2 API planner · 4.3 backend prompts · 4.4 main feature · 4.5 verify | `apiPlan`, core feature, feature status, remaining issues |
+| 5 Finish and Launch Your App | 5.1 self-test · 5.2 test & improve · 5.3 deploy · 5.4 presentation · 5.5 submit | test notes, `liveUrl`, ABP `.pptx`, submission |
+
+- **Data model**: `lib/abp/data.ts` (`ABP_FIELD_SPECS`, `AbpData`, `sanitizeAbpPatch`). Structured
+  sections each have one canonical coercer + validator: `idea.ts`, `pages.ts` (stable page ids),
+  `theme.ts`, `database.ts` (validation, reserved words, SQL text, diagram layout), `api-plan.ts`.
+  Server-only keys (`designs`, `presentationGeneratedAt`) cannot be written by step forms.
+- **Strict JSON imports** (ABP-1B idea, ABP-1D pages) reuse `lib/json-import.ts`: extract → parse →
+  validate → normalise → only then fill the form; failures are specific and change nothing.
+- **Prompts**: `lib/prompts/{en,ar}/abp1…abp5.ts` (`getAbpPrompts`, `useI18n().abp`): ABP-1A…1E
+  (1E = one UI-image prompt per page; later pages reference the approved page-1 image),
+  2A/2B, 3A/3B, 4A/4B/4C, 5A/5B/5C.
+- **Design approval**: approving stores a fingerprint of the page's design inputs (page, layout,
+  components, theme). If they change later the design shows *Needs review* (a warning, not a block).
+- **Project Blueprint** (`lib/abp/blueprint.ts`): one typed object assembled from saved data
+  (14 sections), rendered to Markdown in the interface language; JSON keeps English keys.
+  Exports (`/api/abp/export`): `.md`, `.json`, and the **Codex package** `.zip` (README, blueprint
+  md/json, workshop prompts, `schema.sql`, approved design images only).
+- **Presentation**: `lib/presentation/abp-content.ts` + `abp-pptx.ts` (7 slides, CamelCode themes,
+  no QIIB/banking branding, approved designs on the pages slide, QR code) reusing the deck helpers
+  exported from `pptx.ts`.
+- Student app databases are separate from App Studio: SQL is only text in prompts/exports and is
+  never executed by App Studio; no connection strings are ever requested.
+
+## 19. Admin system
+
+- `/admin`: totals (accounts, active, enrolled, submitted) and a card per course (enrolled,
+  started, submitted, average progress).
+- `/admin/courses/[course]`: **Add Students** bulk form (rows: username, password, optional name;
+  add/remove rows; empty rows ignored; per-row errors; all-or-nothing transaction; existing
+  usernames rejected), **Add an existing student** (enrol by username), roster with progress,
+  current step, last saved, status; removed students listed separately. `/content`: read-only
+  course structure.
+- `/admin/students` (search) and `/admin/students/[id]`: enrollments per course (remove needs
+  confirmation and keeps data; enrol again), per-course progress, ABP design thumbnails (admin
+  read-only access to images), password reset (new password only), activate/deactivate (confirmation).
+- Validation is pure (`lib/admin/accounts.ts`, unit-tested); SQL in `lib/admin/queries.ts`.
+
+## 20. Design image storage
+
+- Bytes in `abp_design_images` (bytea), one current image per student page (max 3 pages);
+  metadata in `project_data.designs[pageId]` written only by the server.
+- Upload: the browser scales large images to ≤ 1600 px and re-encodes them as JPEG (also removes
+  metadata); the server accepts ≤ 3 MB and decides the type from magic bytes (PNG/JPEG/WebP; SVG,
+  HTML, GIF… rejected), checks dimensions, and serves images with `nosniff`, a sandbox CSP and
+  `private` caching. Only the owner (or an admin) can read an image. Images of deleted pages are removed.
+- Trade-off: for ~3 images × ≤ 3 MB per student, PostgreSQL keeps the stack to one service and
+  backups/branching include the images. For much larger classes or images, move bytes to object
+  storage and keep the same metadata contract.
+
+## 21. Validation (App Studio) — see PROGRESS.md
+
+- [x] `npm run lint`, `npm run typecheck`, `npm test` (83 tests), `npm run build`
+- [x] Migration rehearsed on a Neon branch copy: QIIB project data hash identical, sessions kept,
+      existing students enrolled in QIIB, re-run idempotent
+- [x] Browser end-to-end (57 checks): admin, ABP full journey, two courses, authorization, legacy
+      QIIB student, Arabic/RTL; no horizontal overflow at 390 px on key pages

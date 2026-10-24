@@ -1,17 +1,19 @@
 import Link from "next/link";
-import { stepHref, type SessionNumber } from "@/lib/course";
+import { stepHref, unitHref, unitText, type CourseId } from "@/lib/courses";
 import type { Messages } from "@/lib/i18n/messages";
 import type { SessionProgress } from "@/lib/progress";
 import { ArrowRightIcon, LockIcon } from "./icons";
 import { StatusBadge } from "./StatusBadge";
 import { btn } from "./ui";
 
-/** Dashboard card for one session (also renders the locked state). Server component. */
-export function SessionCard({ number, progress, m }: { number: SessionNumber; progress: SessionProgress; m: Messages }) {
-  const session = m.course.sessions[number];
+/** Dashboard card for one session/workshop (also renders the locked state). Server component. */
+export function SessionCard({ course, progress, m }: { course: CourseId; progress: SessionProgress; m: Messages }) {
+  const number = progress.number;
+  const units = m.units[course];
+  const session = unitText(course, number, m);
   const locked = progress.status === "locked";
   const next = progress.steps.find((s) => !s.completed && s.accessible);
-  const href = next ? stepHref(next.step) : `/session/${number}`;
+  const href = next ? stepHref(next.step) : unitHref(course, number);
   const percent = Math.round((progress.done / progress.total) * 100);
 
   return (
@@ -32,7 +34,7 @@ export function SessionCard({ number, progress, m }: { number: SessionNumber; pr
           </span>
           <StatusBadge status={progress.status} />
         </div>
-        <p className="mt-3 text-sm font-semibold text-navy-soft">{m.common.session(number)}</p>
+        <p className="mt-3 text-sm font-semibold text-navy-soft">{units.label(number)}</p>
         <h3 id={`session-${number}-title`} className="text-xl font-bold">
           {session.title}
         </h3>
@@ -51,16 +53,16 @@ export function SessionCard({ number, progress, m }: { number: SessionNumber; pr
         <div className="mt-4">
           {locked ? (
             <p className="flex items-center gap-2 text-sm font-medium text-navy-soft">
-              <LockIcon className="size-4" /> {m.sessionCard.unlocks(number - 1)}
+              <LockIcon className="size-4" /> {units.unlocks(number - 1)}
             </p>
           ) : (
             <Link
-              href={progress.status === "completed" ? `/session/${number}` : href}
+              href={progress.status === "completed" ? unitHref(course, number) : href}
               className={progress.status === "completed" ? btn.ghost : btn.primary}
             >
-              {progress.status === "completed" ? m.sessionCard.review : progress.done ? m.sessionCard.continue : m.sessionCard.start}
+              {progress.status === "completed" ? units.review : progress.done ? m.sessionCard.continue : units.startCard}
               <ArrowRightIcon className="size-4" />
-              <span className="sr-only">: {m.common.session(number)}</span>
+              <span className="sr-only">: {units.label(number)}</span>
             </Link>
           )}
         </div>

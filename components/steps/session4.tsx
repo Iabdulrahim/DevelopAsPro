@@ -177,7 +177,7 @@ export function PresentationContentStep() {
             </dd>
           </div>
         </dl>
-        <Link href="/session/4/presentation-preferences" className="text-sm font-semibold text-blue hover:underline">
+        <Link href="/courses/qiib/session/4/presentation-preferences" className="text-sm font-semibold text-blue hover:underline">
           {t.changeInPrefs}
         </Link>
       </SlideCard>
@@ -443,7 +443,7 @@ export function Submit() {
   async function submit() {
     setBusy(true);
     setError(null);
-    const res = await submitProjectAction().catch(() => null);
+    const res = await submitProjectAction("qiib").catch(() => null);
     setBusy(false);
     if (res?.ok) router.refresh();
     else setError(res && "error" in res ? res.error : t.failed);

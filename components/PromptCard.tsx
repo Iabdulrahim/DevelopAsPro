@@ -3,11 +3,12 @@
 import { useRef, useState } from "react";
 import { CopyButton } from "./CopyButton";
 import { useI18n } from "./I18nProvider";
-import { ChatIcon, CodeIcon, ExternalIcon, InfoIcon } from "./icons";
+import { ChatIcon, CodeIcon, ExternalIcon, ImageIcon, InfoIcon } from "./icons";
 import { Rich } from "./Rich";
 import { btn } from "./ui";
 
-export type PromptTool = "chatgpt" | "codex";
+/** "image" = a ChatGPT prompt that asks for a generated UI design image. */
+export type PromptTool = "chatgpt" | "codex" | "image";
 
 type Props = {
   code: string; // e.g. "S1-A"
@@ -25,13 +26,13 @@ type Props = {
  * The prompt is generated in the active language, so its block follows the page direction.
  */
 export function PromptCard({ code, title, description, prompt, tool, destination }: Props) {
-  const { m, prompts } = useI18n();
+  const { m, prompts, abp } = useI18n();
   const preRef = useRef<HTMLPreElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [fallback, setFallback] = useState(false);
   const isCodex = tool === "codex";
   const long = prompt.split("\n").length > 18 || prompt.length > 1400;
-  const missingContext = prompt.includes(prompts.MISSING);
+  const missingContext = prompt.includes(prompts.MISSING) || prompt.includes(abp.MISSING);
 
   function selectPrompt() {
     setExpanded(true);
@@ -54,8 +55,8 @@ export function PromptCard({ code, title, description, prompt, tool, destination
             isCodex ? "bg-purple text-white" : "bg-orange text-navy"
           }`}
         >
-          {isCodex ? <CodeIcon className="size-3.5" /> : <ChatIcon className="size-3.5" />}
-          {isCodex ? m.prompt.codex : m.prompt.chatgpt}
+          {isCodex ? <CodeIcon className="size-3.5" /> : tool === "image" ? <ImageIcon className="size-3.5" /> : <ChatIcon className="size-3.5" />}
+          {isCodex ? m.prompt.codex : tool === "image" ? m.prompt.chatgptImage : m.prompt.chatgpt}
         </span>
         <span dir="ltr" className="rounded-full border border-white/25 px-2 py-0.5 font-mono text-xs text-white/80">
           {code}

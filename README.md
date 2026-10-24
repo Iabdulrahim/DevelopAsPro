@@ -1,23 +1,20 @@
-# QIIB AI Banking Challenge Companion
+# App Studio by CamelCode
 
-**نادي الدولي الإسلامي للبرمجة – المستوى المتقدم** · built by CamelCode
+One web app that hosts CamelCode's guided coding courses. Each course takes students from an idea
+to a designed, built, deployed web app and a final presentation, with ChatGPT and Codex as
+assistants. App Studio never calls an AI API: it stores each student's decisions, generates
+structured prompts from them, and reuses everything already saved — students never retype their project.
 
-A course companion for the 4-session QIIB Coding Club **Advanced Level**. It guides each student
-from a banking problem to a deployed full-stack app and a final presentation:
-
-| Session | Title | What the student produces |
+| Course | Units | What the student produces |
 |---|---|---|
-| 1 | Think, Plan & Build the UI | Final idea, project plan, UI specification, frontend (via Codex) |
-| 2 | Make It Full-Stack | Backend plan, database + APIs, all 3 features working |
-| 3 | Test, Improve & Launch | Self/peer test results, fixes, final improvement, live Vercel URL |
-| 4 | Present & Compete | Branded `.pptx` with QR code, practice guide, final submission |
+| **QIIB Advanced** · Banking Challenge (`qiib`) | 4 sessions, 22 steps | Banking idea, project plan, UI spec, full-stack app, live Vercel URL, competition `.pptx` |
+| **ABP** · Build Your Own App (`abp`) | 5 workshops, 27 steps | Own app idea, 1–3 pages designed with the **App Builder** (layouts, components, colours, AI-generated UI designs), frontend, database (schema builder + diagram), API plan, backend, live app, `.pptx`, Project Blueprint + Codex package |
 
-The app does not call any AI. It stores each student's decisions, generates structured prompts
-from them (to paste into ChatGPT or Codex), and reuses everything already saved — students never
-retype their project.
+Students log in with accounts created by the admin. A student can be in one or both courses with
+the same login; progress and data are completely separate per course.
 
 **Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Neon PostgreSQL via `postgres` ·
-`pptxgenjs` + `qrcode` for the presentation. One deployable app, no other services.
+`pptxgenjs` + `qrcode`. One deployable app, no other services.
 
 See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the architecture and [PROGRESS.md](PROGRESS.md) for status.
 
@@ -25,100 +22,107 @@ See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the architecture and [PROGRESS.md](PR
 
 ## 1. Run locally
 
-> Detailed beginner-friendly walkthrough with troubleshooting: **[HOW_TO_RUN.md](HOW_TO_RUN.md)**.
+> Beginner-friendly walkthrough with troubleshooting: **[HOW_TO_RUN.md](HOW_TO_RUN.md)**.
 
-Requirements: Node.js 20.9+ and a PostgreSQL database (a free Neon database is easiest).
+Requirements: Node.js 20.9+ (22.15+ for `npm test`'s server tests) and a PostgreSQL database
+(a free Neon database or a Neon **branch** is easiest — never test against production).
 
 ```bash
 npm install
 cp .env.example .env.local        # then put your DATABASE_URL in .env.local
-npm run db:init                   # creates the tables (safe to re-run)
-npm run db:seed                   # creates accounts from data/students.json (or the example file)
+npm run db:init                   # creates/upgrades the tables (safe to re-run)
+ADMIN_PASSWORD='choose-a-strong-password' npm run db:admin   # creates the admin account once
+npm run db:seed                   # optional: student accounts from data/students.json (or the example file)
 npm run dev                       # http://localhost:3000
 ```
 
-Development accounts from `data/students.example.json`: **student01 / student01** and
-**student02 / student02**. These are only created when you run `db:seed` without a
-`data/students.json` file.
+PowerShell: `$env:ADMIN_PASSWORD='…'; npm run db:admin; Remove-Item Env:ADMIN_PASSWORD`.
 
-## 2. Student accounts (instructor)
+Log in as `admin` → you land on **/admin**. Students land on their course (or on *My Courses*
+when they have several).
 
-There is no sign-up page. Accounts come from a JSON file that **you** keep:
+## 2. Accounts
 
-1. Copy `data/students.example.json` to `data/students.json` (this file is git-ignored — never
-   commit real passwords).
-2. Add one entry per student:
-   ```json
-   [
-     { "username": "ahmed.k", "password": "choose-a-password", "displayName": "Ahmed K." },
-     { "username": "sara.m",  "password": "another-password",  "displayName": "Sara M." }
-   ]
-   ```
-   Usernames: 3–40 characters, lowercase letters, digits, `.`, `_`, `-`. Passwords: at least 4 characters.
-3. Run `npm run db:seed` (or `npm run db:seed -- path/to/other-file.json`).
+### Admin
 
-- **Add students:** add entries and run `npm run db:seed` again.
-- **Change a password or display name:** edit the entry and run `npm run db:seed` again.
-- **Re-seeding is safe:** existing students are updated, new ones created, nothing is deleted, and
-  **student projects are never touched**.
-- Passwords are stored hashed (scrypt), so keep your JSON file as the reference list.
+`npm run db:admin` creates the admin account (default username `admin`, override with
+`ADMIN_USERNAME`; optional `ADMIN_DISPLAY_NAME`). The password is read only from the temporary
+`ADMIN_PASSWORD` environment variable (at least 8 characters) and stored as a scrypt hash — never
+put it in a file in the repository. Running the script again does **not** change an existing
+admin's password; to set a new one deliberately: `ADMIN_PASSWORD='…' npm run db:admin -- --reset-password`.
 
-### Seeding the production (Neon) database
+### Students — admin dashboard (recommended)
 
-Run the commands from your computer with the production connection string:
+`/admin` → choose a course → **Add Students**: type usernames and passwords (and optional names) in
+the rows, add or remove rows, press **Create Accounts**. Empty rows are ignored; mistakes are shown
+on the row and nothing is created until every row is valid (all-or-nothing). If a username already
+exists, use **Add an existing student** to enrol that account in another course instead.
 
-```bash
-# macOS / Linux / Git Bash
-DATABASE_URL="postgresql://…neon.tech/neondb?sslmode=require" npm run db:init
-DATABASE_URL="postgresql://…neon.tech/neondb?sslmode=require" npm run db:seed
+The student page (`/admin/students` → *Manage*) shows per-course progress and lets you add/remove
+course enrollments (removing keeps the student's project), set a new password (old passwords are
+never shown) and deactivate/activate the account.
+
+Usernames: 3–40 characters (`a–z`, `0–9`, `.`, `_`, `-`). Passwords: at least 6 characters.
+
+### Students — from a file
+
+`npm run db:seed` reads `data/students.json` (git-ignored; format in `data/students.example.json`):
+
+```json
+[
+  { "username": "ahmed.k", "password": "choose-a-password", "displayName": "Ahmed K.", "courses": ["qiib"] },
+  { "username": "sara.m",  "password": "another-password",  "displayName": "Sara M.",  "courses": ["abp", "qiib"] }
+]
 ```
 
-```powershell
-# Windows PowerShell
-$env:DATABASE_URL="postgresql://…neon.tech/neondb?sslmode=require"; npm run db:init; npm run db:seed
-```
-
-(Or temporarily put the production URL in `.env.local`.) The scripts print which database host they use.
+`courses` defaults to `["qiib"]` (older files keep working). Re-seeding updates passwords and names,
+(re)activates the listed enrollments, never deletes anything, never touches projects and never
+changes admin accounts.
 
 ### Useful SQL for the instructor (Neon → SQL Editor)
 
 ```sql
--- Everyone's progress
-SELECT u.username, u.display_name, p.current_session, p.current_step,   -- current_step = first unfinished step
-       jsonb_object_keys_count.done AS steps_done, p.final_project_url, p.submitted_at, p.updated_at
-FROM users u
-LEFT JOIN student_projects p ON p.user_id = u.id
-LEFT JOIN LATERAL (SELECT count(*) AS done FROM jsonb_object_keys(p.completed_steps)) jsonb_object_keys_count ON true
-ORDER BY u.username;
+-- Who is in which course
+SELECT u.username, u.role, u.active, e.course_id, e.active AS enrolled
+FROM users u LEFT JOIN course_enrollments e ON e.user_id = u.id ORDER BY u.username;
 
--- Let a student redo one step (e.g. Session 3 Launch) — their answers are kept
+-- Let a QIIB student redo one step (answers are kept)
 UPDATE student_projects SET completed_steps = completed_steps - 's3-launch'
 WHERE user_id = (SELECT id FROM users WHERE username = 'ahmed.k');
 
--- Remove a student completely (account + project)
-DELETE FROM users WHERE username = 'ahmed.k';
+-- Let an ABP student redo one step
+UPDATE course_projects SET completed_steps = completed_steps - 'abp-deploy'
+WHERE course_id = 'abp' AND user_id = (SELECT id FROM users WHERE username = 'sara.m');
 ```
 
-Step ids are listed in `lib/course.ts`.
+Step ids: `lib/course.ts` (QIIB) and `lib/abp/course.ts` (ABP).
 
 ## 3. Deploy (Vercel + Neon)
 
-1. **Create the database:** in [Neon](https://console.neon.tech) create a project → *Connect* →
-   copy the **pooled** connection string (host contains `-pooler`).
-2. **Set `DATABASE_URL`** locally (see above) for the next two steps.
-3. **Initialise the tables:** `npm run db:init`.
-4. **Seed the student accounts:** `npm run db:seed` (with your real `data/students.json`).
-5. **Deploy:** push this repository to GitHub, then on [vercel.com/new](https://vercel.com/new)
-   import it (framework preset: Next.js, no build settings to change).
-6. **Add environment variables** in Vercel → Project → Settings → Environment Variables:
-   - `DATABASE_URL` = the Neon pooled connection string (required)
-   - `COURSE_LOCK_MODE` = `sequential` (optional, see below)
+### Upgrading the existing production database to App Studio
 
-   Then redeploy.
-7. **Test login** on the live URL with one student account.
-8. **Verify persistence:** complete step 1.1, log out, log back in — the choice must still be there.
-9. **Verify PPTX generation:** with a test account that reaches Session 4, press
-   *Generate & Download PowerPoint* and open the file.
+The live site deploys automatically from GitHub `main`. This version needs new database tables and
+columns, so **upgrade the database first, then deploy**:
+
+1. In Neon, create a backup branch of `production` (Branches → Create branch) — a free safety net.
+2. With the production `DATABASE_URL` (the scripts print the host they connect to):
+   ```bash
+   DATABASE_URL="postgresql://…-pooler…neon.tech/neondb?sslmode=require" npm run db:init
+   DATABASE_URL="…" ADMIN_PASSWORD='…' npm run db:admin
+   ```
+   `db:init` is additive and safe to re-run: it adds `users.role`/`users.active`,
+   `course_enrollments`, `course_projects`, `abp_design_images`, and enrols every existing student in
+   QIIB. Existing QIIB projects, progress and login sessions are not changed.
+3. Merge/push to `main` (or redeploy in Vercel).
+4. Smoke-test: admin login → `/admin`; an existing QIIB student still sees their progress; an old
+   link like `/session/1/choose-problem` redirects; create a test ABP student and open Workshop 1.
+
+### New installation
+
+1. Create a Neon project → *Connect* → copy the **pooled** connection string.
+2. `npm run db:init`, then `ADMIN_PASSWORD='…' npm run db:admin` with that `DATABASE_URL`.
+3. Import the repository in Vercel (Next.js preset) and add `DATABASE_URL` (and optionally
+   `COURSE_LOCK_MODE`) under Settings → Environment Variables. Deploy.
 
 No other secrets are needed: sessions are random tokens stored in the database (httpOnly cookie).
 
@@ -127,50 +131,59 @@ No other secrets are needed: sessions are random tokens stored in the database (
 | Variable | Required | Meaning |
 |---|---|---|
 | `DATABASE_URL` | yes | PostgreSQL connection string (Neon pooled URL recommended) |
-| `COURSE_LOCK_MODE` | no | `sequential` (default): steps open in order, so Session N+1 unlocks when Session N is complete. `session`: steps are free inside an unlocked session. `open`: everything is open. |
+| `COURSE_LOCK_MODE` | no | `sequential` (default): steps open in order per course. `session`: steps are free inside an unlocked session/workshop. `open`: everything is open. |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_DISPLAY_NAME` | only for `npm run db:admin` | Set them in the terminal for that one command; never commit them. |
 
-Completed steps are always re-openable in every mode.
+## 5. Presentations, exports and images
 
-## 5. The presentation file
+- **QIIB:** `GET /api/presentation` → `QIIB_AI_Banking_<Project>_<Student>.pptx` (unchanged).
+- **ABP:** `GET /api/abp/presentation` → `ABP_<App>_<Student>.pptx` (7 slides, CamelCode themes, the
+  student's approved UI designs, QR code; no QIIB branding).
+- **ABP Project Blueprint:** `/courses/abp/blueprint`, and `GET /api/abp/export?format=md|json|zip`.
+  The ZIP (Codex package) holds the blueprint, the Codex prompts, the suggested SQL and only the
+  approved design images.
+- **ABP design images** are stored in PostgreSQL (`abp_design_images`, ≤ 3 MB each, one per page,
+  at most 3 pages per student). Only PNG, JPEG and WebP are accepted (checked from the file bytes);
+  only the student (and admins) can view them.
 
-`GET /api/presentation` builds a 16:9 deck (7 slides) from the student's saved project using the
-CamelCode palette, official logo/wordmark and brand chevrons (images in `assets/ppt/`), with a QR code
-to the live URL. Files are named `QIIB_AI_Banking_<Project>_<Student>.pptx`.
-
-Slides use the brand font **Roboto**. If a computer doesn't have Roboto installed, PowerPoint
-substitutes a similar font; install Roboto from `New - Brand Guideline CamelCode/fonts/english/` on
-the presentation laptop for exact brand typography.
+Slides use the brand fonts **Roboto** / **Montserrat-Arabic**; install them from
+`New - Brand Guideline CamelCode/fonts/` on the presentation laptop for exact typography.
 
 ## 6. Languages (English / العربية)
 
-Students switch the whole interface with the **العربية / English** button in the header (also on the
-login page). The choice is stored in a cookie, so it survives refreshes and logout/login. Arabic uses a
-right-to-left layout, Arabic prompts, and generates an Arabic (RTL) PowerPoint. The student's project is
-the same in both languages — their own text is never translated.
+Everyone can switch the whole interface (student and admin) with the **العربية / English** button.
+The choice is a cookie and never changes saved data; student text is never translated. Arabic uses a
+right-to-left layout, Arabic prompts and Arabic PowerPoints.
 
-To change any wording, edit `messages/en.ts` and `messages/ar.ts` (both must have the same keys —
-`npm run typecheck` reports any missing Arabic text).
+Text lives in `messages/en.ts` + `messages/ar.ts`, `messages/admin.{en,ar}.ts` and
+`messages/abp.{en,ar}.ts` (same keys enforced by TypeScript and by `npm test`). Prompt templates live
+in `lib/prompts/{en,ar}/`.
 
 ## 7. Checks
 
 ```bash
 npm run lint
 npm run typecheck
+npm test          # unit tests + server PPTX tests
 npm run build
 ```
 
 ## 8. Project structure
 
 ```
-app/                     routes (login, dashboard, session overview, step pages, /api/presentation)
-components/              UI (AppShell, PromptCard, Checklist, StatusBadge, …) and components/steps/*
-lib/course.ts            sessions, steps, checklists, completion rules
-lib/progress.ts          progress % and locking rules
-lib/prompts/{en,ar}/     all prompt templates (session1–4) in English and Arabic
-messages/{en,ar}.ts      all interface text in English and Arabic
-lib/presentation/        slide content, practice guide, PPTX generator, brand theme
-lib/auth.ts, lib/db.ts, lib/project.ts   server-only auth and persistence
-scripts/                 schema.sql, db:init, db:seed
-data/students.example.json
+app/(course)/            student pages: /dashboard, /courses, /courses/[course]/…, blueprint
+app/admin/               admin pages + admin server actions
+app/api/                 presentation (QIIB), abp/presentation, abp/designs/[pageId], abp/export
+components/              shared UI; components/steps (QIIB + registry); components/abp; components/admin
+lib/courses.ts           course registry (+ lib/steps.ts types)
+lib/course.ts            QIIB steps          lib/abp/*            ABP steps, data model, builders, blueprint
+lib/progress.ts          per-course progress and locking
+lib/access.ts            landing + course access rules
+lib/auth.ts, lib/db.ts, lib/course-projects.ts, lib/enrollments.ts, lib/admin/*   server-only
+lib/prompts/{en,ar}/     all prompt templates (QIIB sessions + ABP workshops)
+lib/presentation/        QIIB + ABP slide content and PPTX generators
+messages/                all interface text (English + Arabic)
+scripts/                 schema.sql, db:init, db:seed, db:admin
+tests/                   node:test suites (npm test)
 New - Brand Guideline CamelCode/   brand source of truth (do not modify)
 ```

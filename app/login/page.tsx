@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { getCurrentUser } from "@/lib/auth";
+import { COURSE_IDS } from "@/lib/courses";
 import { getI18n } from "@/lib/i18n/server";
 import { LoginForm } from "./login-form";
 
@@ -32,19 +33,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <LanguageSwitcher tone="dark" />
         </div>
         <div className="relative z-10 mt-10 max-w-xl lg:mt-auto">
-          <p className={`text-sm font-bold text-orange ${locale === "en" ? "uppercase tracking-[0.18em]" : ""}`}>{m.brand.club}</p>
-          <h1 className="mt-3 text-3xl leading-tight font-black sm:text-4xl lg:text-5xl">{m.brand.appName}</h1>
-          {locale === "en" && (
-            <p className="font-arabic mt-3 text-lg text-white/85 sm:text-xl" lang="ar" dir="rtl">
-              {m.brand.clubArabic}
-            </p>
-          )}
+          <p className={`text-sm font-bold text-orange ${locale === "en" ? "uppercase tracking-[0.18em]" : ""}`}>{m.brand.by}</p>
+          <h1 className="mt-3 text-4xl leading-tight font-black sm:text-5xl lg:text-6xl">{m.brand.appName}</h1>
           <p className="mt-5 max-w-md text-white/80">{m.login.tagline}</p>
-          <ol className="mt-6 flex flex-wrap gap-2" aria-label={m.flowLabel}>
-            {m.flow.map((f, i) => (
+          <ol className="mt-6 flex flex-wrap gap-2" aria-label={m.platform.flowLabel}>
+            {m.platform.flow.map((f, i) => (
               <li key={f} className="flex items-center gap-2 text-sm font-semibold">
                 <span className="rounded-full border border-white/25 px-3 py-1">{f}</span>
-                {i < m.flow.length - 1 && (
+                {i < m.platform.flow.length - 1 && (
                   <span aria-hidden="true" className="text-orange">
                     {locale === "ar" ? "‹" : "›"}
                   </span>
@@ -52,6 +48,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               </li>
             ))}
           </ol>
+          <ul className="mt-6 flex flex-wrap gap-2 text-sm" aria-label={m.common.myCourses}>
+            {COURSE_IDS.map((id) => (
+              <li key={id} className="rounded-control bg-white/10 px-3 py-1.5">
+                <span className="font-bold">{m.courses[id].name}</span> <span className="text-white/75">· {m.courses[id].subtitle}</span>
+              </li>
+            ))}
+          </ul>
         </div>
         <Image
           src="/brand/mascot-wave.png"

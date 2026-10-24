@@ -1,31 +1,33 @@
-import { getCurrentUser } from "@/lib/auth";
+import { saveCourseProject } from "@/lib/course-projects";
+import { courseStateForAction } from "@/lib/course-state";
 import { getI18n } from "@/lib/i18n/server";
-import { getProject, saveProject } from "@/lib/project";
 import { effectiveContent, highlightIndex } from "@/lib/presentation/content";
 import { generatePresentation, presentationFilename } from "@/lib/presentation/pptx";
-import { val } from "@/lib/project-data";
-import { computeProgress, lockModeFromEnv } from "@/lib/progress";
+import { val, type ProjectData } from "@/lib/project-data";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/presentation — builds the signed-in student's .pptx from their saved project,
+ * GET /api/presentation — builds the signed-in QIIB student's .pptx from their saved project,
  * in the student's current interface language (English, or Arabic with an RTL layout).
+ * (ABP decks: /api/abp/presentation.)
  */
 export async function GET() {
   const { locale, m } = await getI18n();
-  const user = await getCurrentUser().catch(() => null);
-  if (!user) return Response.json({ error: m.actions.expired }, { status: 401 });
+  const state = await courseStateForAction("qiib").catch(() => null);
+  if (!state?.ok) {
+    const auth = !state || state.code === "auth";
+    return Response.json({ error: auth ? m.actions.expired : m.actions.forbidden }, { status: auth ? 401 : 403 });
+  }
+  const { user, project, progress, course } = state;
 
   try {
-    const project = await getProject(user.id);
-    const progress = computeProgress(project.completed, lockModeFromEnv());
-    if (!progress.steps["s4-generate-pptx"]?.accessible) {
+    if (!progress.steps[course.presentationStepId]?.accessible) {
       return Response.json({ error: m.actions.pptxLocked }, { status: 403 });
     }
 
-    const data = project.data;
+    const data = project.data as ProjectData;
     const content = effectiveContent(data, locale);
     const buffer = await generatePresentation(content, {
       style: val(data, "presStyle") || "Professional",
@@ -34,7 +36,7 @@ export async function GET() {
       locale,
     });
 
-    await saveProject(user.id, { presentationGeneratedAt: new Date().toISOString() });
+    await saveCourseProject(user.id, "qiib", { presentationGeneratedAt: new Date().toISOString() });
 
     const filename = presentationFilename(content.title.projectName, content.title.studentName || user.displayName);
     const ascii = filename.replace(/[^\x20-\x7E]/g, "_");

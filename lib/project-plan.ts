@@ -8,7 +8,10 @@
  * language; only the VALUES may be Arabic or English. Pure module — safe for client and server.
  */
 import type { Messages } from "@/messages/en";
+import { extractJsonObject, isObject, normaliseAiText, str, strList, textToList } from "./json-import";
 import type { ProjectData } from "./project-data";
+
+export { textToList };
 
 export type PlanPage = { name: string; purpose: string; features: string[]; importantInformation: string[] };
 export type PlanTable = { tableName: string; purpose: string; importantFields: string[] };
@@ -92,41 +95,9 @@ export const PLAN_JSON_TEMPLATE = JSON.stringify(
 // ---------------------------------------------------------------------------
 // Coercion (tolerant, never throws). Used for pasted JSON and for every save.
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-
-/** Normalises line endings and trims; keeps multi-line text intact. */
-function str(v: unknown, max: number): string {
-  if (typeof v === "number" || typeof v === "boolean") v = String(v);
-  if (typeof v !== "string") return "";
-  return v.replace(/\r\n?/g, "\n").trim().slice(0, max);
-}
-
-/** One list item on a single line ("Name: description" objects are joined too). */
-function item(v: unknown): string {
-  if (isObject(v)) v = Object.values(v).map((x) => str(x, PLAN_LIMITS.item)).filter(Boolean).join(" — ");
-  return str(v, PLAN_LIMITS.item).replace(/\s*\n\s*/g, " ");
-}
-
-/** Strips a leading bullet or "1." / "1)" marker from a line. */
-function unbullet(line: string): string {
-  return line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim();
-}
-
-/** Textarea text (one item per line) → list. Shared by the importer and the step form. */
-export function textToList(text: string): string[] {
-  return text.split(/\r?\n/).map(unbullet).filter(Boolean);
-}
-
-/** Array → list of strings. A plain string becomes its lines (or its comma parts when `commas`). */
+/** Plan list (items capped at PLAN_LIMITS.item characters, at most PLAN_LIMITS.maxListItems items). */
 function list(v: unknown, opts: { keepEmpty?: boolean; commas?: boolean } = {}): string[] {
-  let items: string[];
-  if (Array.isArray(v)) items = v.map(item);
-  else if (typeof v === "string") {
-    const lines = textToList(v);
-    items = opts.commas && lines.length === 1 ? lines[0].split(/\s*[,،]\s*/) : lines;
-  } else return [];
-  if (!opts.keepEmpty) items = items.filter(Boolean);
-  return items.slice(0, PLAN_LIMITS.maxListItems);
+  return strList(v, { max: PLAN_LIMITS.item, maxItems: PLAN_LIMITS.maxListItems, ...opts });
 }
 
 function objects<T>(v: unknown, max: number, map: (o: Record<string, unknown>) => T): T[] {
@@ -255,73 +226,6 @@ export type PlanImportResult =
   | { ok: true; plan: ProjectPlan }
   | { ok: false; stage: "empty" | "extract" | "parse" | "validate"; issues: PlanIssue[]; legacyMarkdown: boolean };
 
-/** Removes invisible characters that break JSON.parse (BOM, zero-width, non-breaking spaces). */
-function normalise(raw: string): string {
-  return raw
-    .replace(/[\uFEFF\u200B-\u200D\u2060]/g, "")
-    .replace(/\u00A0/g, " ")
-    .replace(/\r\n?/g, "\n")
-    .trim();
-}
-
-/** End index (inclusive) of the balanced {...} starting at `start`, respecting strings; -1 if unbalanced. */
-function matchBrace(text: string, start: number): number {
-  let depth = 0;
-  let inString = false;
-  for (let i = start; i < text.length; i++) {
-    const c = text[i];
-    if (inString) {
-      if (c === "\\") i++;
-      else if (c === '"') inString = false;
-    } else if (c === '"') inString = true;
-    else if (c === "{") depth++;
-    else if (c === "}" && --depth === 0) return i;
-  }
-  return -1;
-}
-
-/**
- * Small, safe repairs for common copy/paste damage: raw line breaks/tabs inside strings and
- * trailing commas. String contents are never otherwise changed.
- */
-function repairJson(text: string): string {
-  let out = "";
-  let inString = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inString) {
-      if (c === "\\") {
-        out += c + (text[i + 1] ?? "");
-        i++;
-      } else if (c === '"') {
-        inString = false;
-        out += c;
-      } else if (c === "\n") out += "\\n";
-      else if (c === "\t") out += "\\t";
-      else out += c;
-    } else if (c === '"') {
-      inString = true;
-      out += c;
-    } else if (c === ",") {
-      const rest = text.slice(i + 1).match(/^\s*([}\]])/);
-      if (!rest) out += c; // drop trailing comma before } or ]
-    } else out += c;
-  }
-  return out;
-}
-
-function tryParse(candidate: string): unknown {
-  try {
-    return JSON.parse(candidate);
-  } catch {
-    try {
-      return JSON.parse(repairJson(candidate));
-    } catch {
-      return undefined;
-    }
-  }
-}
-
 /** Does the text look like the older Markdown "PROJECT PLAN" answer? */
 function looksLikeLegacyMarkdown(text: string): boolean {
   return /(?:^|\n)\s*#*\s*\**\s*(?:project plan|خطة المشروع|application pages|صفحات التطبيق)(?:\s|\*|:|$)/i.test(text);
@@ -340,20 +244,8 @@ function isPlanObject(v: unknown): v is Record<string, unknown> {
  * tries each "{" in turn and returns the first plan-shaped object that parses.
  */
 export function extractPlanJson(raw: string): { found: boolean; value?: Record<string, unknown> } {
-  const text = normalise(raw);
-  let found = false;
-  let from = 0;
-  for (let attempts = 0; attempts < 25; attempts++) {
-    const start = text.indexOf("{", from);
-    if (start === -1) break;
-    found = true;
-    const end = matchBrace(text, start);
-    const value = tryParse(end === -1 ? text.slice(start) : text.slice(start, end + 1));
-    // Nested objects of a cut-off answer (e.g. just "project") are not mistaken for the plan.
-    if (isPlanObject(value)) return { found, value };
-    from = start + 1;
-  }
-  return { found };
+  // Nested objects of a cut-off answer (e.g. just "project") are not mistaken for the plan.
+  return extractJsonObject(raw, isPlanObject);
 }
 
 /**
@@ -361,7 +253,7 @@ export function extractPlanJson(raw: string): { found: boolean; value?: Record<s
  * so a failed import can never leave the form half-overwritten.
  */
 export function importProjectPlan(raw: string): PlanImportResult {
-  const text = normalise(raw);
+  const text = normaliseAiText(raw);
   if (!text) return { ok: false, stage: "empty", issues: [], legacyMarkdown: false };
 
   const { found, value } = extractPlanJson(text);

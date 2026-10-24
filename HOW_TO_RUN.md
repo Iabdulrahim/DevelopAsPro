@@ -1,4 +1,4 @@
-# How to Run the App
+# How to Run App Studio
 
 Step-by-step guide to run the **QIIB AI Banking Challenge Companion** on your own computer.
 It takes about 10 minutes the first time.
@@ -75,6 +75,25 @@ Expected output:
 Safe to run again at any time — it never deletes data.
 
 ---
+
+## 4b. Create the admin account
+
+Run this once. The password is only read from the environment for this one command — do not save
+it in any file:
+
+```bash
+# macOS / Linux / Git Bash
+ADMIN_PASSWORD='choose-a-strong-password' npm run db:admin
+```
+
+```powershell
+# Windows PowerShell
+$env:ADMIN_PASSWORD='choose-a-strong-password'; npm run db:admin; Remove-Item Env:ADMIN_PASSWORD
+```
+
+Log in as `admin` at http://localhost:3000/login — you land on **/admin**, where **Add Students**
+creates accounts for QIIB Advanced or ABP (no file needed). Running the command again never changes
+the existing admin password (add `-- --reset-password` only when you really want a new one).
 
 ## 5. Create student accounts
 

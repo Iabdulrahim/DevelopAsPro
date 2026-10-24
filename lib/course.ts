@@ -1,13 +1,17 @@
 /**
- * The course structure: sessions, steps, option ids, checklists and completion rules.
- * This is the ONLY place that defines steps. All display text (titles, labels, validation
- * messages) lives in messages/en.ts and messages/ar.ts, keyed by the ids below.
+ * QIIB Advanced (Banking Challenge) course structure: sessions, steps, option ids, checklists and
+ * completion rules. This is the ONLY place that defines QIIB steps (ABP lives in lib/abp/course.ts,
+ * both are registered in lib/courses.ts). All display text (titles, labels, validation messages)
+ * lives in messages/en.ts and messages/ar.ts, keyed by the ids below.
  * Pure module — safe for client and server.
  */
 import type { Messages } from "@/messages/en";
 import { listVal, val, type FieldKey, type ProjectData } from "./project-data";
 import { describePlanIssue, getPlan, planIssues } from "./project-plan";
+import type { ChecklistItem, StepCheck, StepDef } from "./steps";
 import { isValidProjectUrl } from "./validation";
+
+export type { ChecklistItem, StepCheck } from "./steps";
 
 export type SessionNumber = 1 | 2 | 3 | 4;
 
@@ -46,7 +50,6 @@ export const CHECKLISTS = {
   practice: ["runthrough", "demo", "questions", "timing"],
 } as const;
 export type ChecklistKey = keyof typeof CHECKLISTS;
-export type ChecklistItem = { id: string; label: string };
 
 /** Checklist items with labels in the active language. */
 export function checklistItems(key: ChecklistKey, m: Messages): ChecklistItem[] {
@@ -64,17 +67,7 @@ export const RUBRIC = [
 // Steps
 // ---------------------------------------------------------------------------
 
-/** blocking = cannot complete; warning = student must confirm before continuing */
-export type StepCheck = { blocking?: string; warning?: string } | null;
-
-export type StepDef = {
-  id: string;
-  session: SessionNumber;
-  slug: string;
-  label: string;
-  fields: readonly FieldKey[];
-  check?: (d: ProjectData, m: Messages) => StepCheck;
-};
+export type QiibStepDef = StepDef<FieldKey, ProjectData>;
 
 function requireFields(d: ProjectData, m: Messages, fields: FieldKey[]): StepCheck {
   const labels = m.fields as Record<string, string>;
@@ -89,7 +82,7 @@ function checklistWarning(d: ProjectData, m: Messages, field: FieldKey, key: Che
   return { warning: m.validation.checklistWarning(missing.map((i) => i.label), extra) };
 }
 
-export const STEPS: StepDef[] = [
+const QIIB_STEPS: Omit<QiibStepDef, "course">[] = [
   // ---------------- Session 1 ----------------
   {
     id: "s1-choose-problem",
@@ -279,41 +272,22 @@ export const STEPS: StepDef[] = [
     fields: ["practiceChecklist"],
     check: (d, m) => checklistWarning(d, m, "practiceChecklist", "practice"),
   },
-  { id: "s4-submit", session: 4, slug: "submit", label: "5", fields: [] },
+  { id: "s4-submit", session: 4, slug: "submit", label: "5", fields: [], ownCompletion: true },
 ];
 
+/** All 22 QIIB steps in course order. Step ids, slugs and order are unchanged since the first release. */
+export const STEPS: QiibStepDef[] = QIIB_STEPS.map((s) => ({ ...s, course: "qiib" }));
+
 // ---------------------------------------------------------------------------
-// Helpers
+// Helpers (course-generic helpers such as stepHref/stepText live in lib/courses.ts)
 // ---------------------------------------------------------------------------
 
 export function isSessionNumber(n: number): n is SessionNumber {
   return n === 1 || n === 2 || n === 3 || n === 4;
 }
 
-export function stepsForSession(n: number): StepDef[] {
-  return STEPS.filter((s) => s.session === n);
-}
-
-export function getStepById(id: string): StepDef | undefined {
+export function getStepById(id: string): QiibStepDef | undefined {
   return STEPS.find((s) => s.id === id);
-}
-
-export function getStepBySlug(session: number, slug: string): StepDef | undefined {
-  return STEPS.find((s) => s.session === session && s.slug === slug);
-}
-
-export function stepHref(step: StepDef): string {
-  return `/session/${step.session}/${step.slug}`;
-}
-
-export function adjacentSteps(id: string): { prev?: StepDef; next?: StepDef } {
-  const i = STEPS.findIndex((s) => s.id === id);
-  return { prev: i > 0 ? STEPS[i - 1] : undefined, next: i >= 0 ? STEPS[i + 1] : undefined };
-}
-
-/** Step title/summary/output in the active language. */
-export function stepText(step: StepDef, m: Messages) {
-  return m.course.steps[step.id as keyof Messages["course"]["steps"]];
 }
 
 /** The banking problem as chosen in step 1.1 (preset title in the active language, or the student's own text). */

@@ -141,7 +141,52 @@ prompt (no fragile Markdown→form parser was kept).
 - [x] Live at https://develop-as-pro.vercel.app — verified: public, login/wrong password, database save → logout → login restores, Arabic RTL, step 2.2 loads, PPTX API refuses anonymous requests, `/data/students.json` not served
 - [ ] Live PPTX download not yet checked on Vercel (needs an account that has reached Session 4)
 
+## App Studio — multi-course platform (2026-10-23)
+
+Verified on the dev server against a Neon branch copy of production (`app-studio-dev-test`,
+`br-fancy-heart-b2tvwtqb`); production itself was not changed.
+
+### Platform
+- [x] Renamed to **App Studio by CamelCode** (login, header, footer, titles); QIIB course branding kept inside QIIB
+- [x] Course registry (`lib/courses.ts`): QIIB Advanced (4 sessions, 22 unchanged steps) + ABP (5 workshops, 27 steps)
+- [x] Course-aware routes `/courses/[course]/session/[n]/[step]`; old `/session/...` links redirect (307)
+- [x] Roles (student/admin), account activation, enrollments; landing: admin → /admin, one course → course, several/none → My Courses
+- [x] Unassigned course by URL → denied (redirect to My Courses with a notice)
+- [x] Per-course progress/locking and storage (QIIB `student_projects` untouched, ABP `course_projects`)
+- [x] Additive idempotent migration: branch copy before/after — QIIB project data hash identical, 30 sessions kept, 27 existing students enrolled in QIIB, second run changes nothing
+- [x] Admin provisioning script (`npm run db:admin`, password only from a temporary env var, scrypt hash, never resets an existing admin unless `--reset-password`)
+
+### Admin
+- [x] Dashboard: totals, QIIB + ABP cards with enrolled/started/submitted/average progress
+- [x] Add Students (bulk rows, add/remove row, per-row errors, all-or-nothing, duplicate detection)
+- [x] Enrol an existing account in another course; remove (confirmation, data kept) / enrol again
+- [x] Student list + search, student detail with per-course progress and ABP design thumbnails
+- [x] Password reset (new password only; old sessions signed out); deactivate (confirmation) / activate
+- [x] Read-only course content view; every admin action re-checks the admin role on the server
+
+### ABP — Build Your Own App
+- [x] Workshop 1 App Builder: idea cards + custom idea, ChatGPT discussion, strict-JSON idea import, 1–3 page plan (JSON import + editable cards), layout templates with wireframe previews, component picker, palettes/colour pickers/typography/corners/style with live preview, per-page UI image prompts (page 2+ reference approved page 1), upload → preview → approve/replace, needs-review flag after design changes
+- [x] Workshop 2: design review, frontend basics, Codex frontend prompt, Codex package ZIP, checklist, improvement prompt
+- [x] Workshop 3: data identification prompt, schema builder (types, PK, required, validation incl. reserved words), relationships + SVG diagram, SQL + Codex prompt, checklist
+- [x] Workshop 4: data-flow explainer, API planner (CRUD suggestions, validation), backend + connect prompts, main feature, verification + feature status
+- [x] Workshop 5: self-test, test & improve prompt, Vercel deployment + URL validation, editable ABP presentation (.pptx with approved designs, no QIIB branding), final submission
+- [x] Project Blueprint page + .md / .json / Codex package .zip (only approved designs included)
+- [x] Private design images: owner/admin only, type checked from bytes (SVG rejected), ≤ 3 MB
+- [x] English + Arabic for all ABP and admin text (typed parity test), Arabic prompts, RTL
+
+### Verification
+- [x] `npm run lint`, `npm run typecheck`, `npm test` (83 tests: 27 QIIB plan + 21 platform + 33 ABP + 2 PPTX), `npm run build`
+- [x] Browser E2E (Edge, 57/57): admin scenario, ABP student full journey incl. re-login restore, two-course student, authorization, legacy QIIB student (existing data, old links, locking), Arabic/RTL
+- [x] No horizontal overflow at 390 px on student and admin pages (EN + AR)
+
+### Still to do (needs your action)
+- [ ] Production: back up, run `npm run db:init`, then `ADMIN_PASSWORD=… npm run db:admin` against the production `DATABASE_URL` — **before** this code is deployed (pushes to `main` deploy automatically)
+- [ ] Deploy this branch to Vercel and smoke-test on the live URL
+- [ ] Delete the Neon test branch `app-studio-dev-test` when no longer needed (it holds a copy of production data + test accounts)
+- [ ] Live QIIB PPTX download on Vercel (unchanged generator; covered by automated generation tests only)
+
 ## Log
+- 2026-10-23 — App Studio: multi-course platform (QIIB Advanced + ABP), admin dashboard, ABP five workshops with App Builder, Project Blueprint + Codex package, ABP presentation. Migration rehearsed on Neon branch `app-studio-dev-test` (QIIB data unchanged). lint/typecheck/build pass; `npm test` 83/83; browser E2E 57/57.
 - 2026-09-27 — Step 2.2 Auto-Fill rebuilt on a strict-JSON contract (see section above). Verified on the production build against a temporary schema-only Neon branch (`e2e-plan-import`, expires 2026-09-28): browser E2E 91/91 (EN + AR import, errors, edits, persistence, legacy student) and downstream 73/73 (S1-G, S2-A…S2-D, Session 2 review, presentation + PPTX), no console errors, no horizontal overflow at 1366/390 px (LTR + RTL). `npm test` 27/27; lint, typecheck, build pass.
 - 2026-09-26 — Bilingual English/Arabic support. Bilingual E2E (spec §17: EN flow → switch to AR → same project/progress, RTL, Arabic UI/prompts, copy, navigation, refresh, logout/login, back to EN) 39/39; English regression 55/55; errors 7/7; axe 0 violations EN + AR; Arabic PPTX (pure Arabic, mixed, max-length, several styles) rendered in PowerPoint. lint/typecheck/build pass.
 - 2026-09-26 — Neon set up: CLI installed and signed in, agent skills (`.claude/skills`) and MCP installed, directory linked to project `plain-star-18785774` / `production` (`.env.local` now holds the Neon `DATABASE_URL`), `neon.ts` created (empty policy) and deployed (no changes). App connects to Neon (read-only check). Neon database has no tables yet — `npm run db:init` + `npm run db:seed` not run.

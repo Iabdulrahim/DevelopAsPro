@@ -69,7 +69,7 @@ export function ReviewPlan() {
           <PlanBlock title={t.database} text={blocks.database} empty={t.notFound} />
           <PlanBlock title={t.api} text={blocks.api} empty={t.notFound} />
         </div>
-        <Link href="/session/1/project-plan" className="mt-3 inline-block text-sm font-semibold text-blue hover:underline">
+        <Link href="/courses/qiib/session/1/project-plan" className="mt-3 inline-block text-sm font-semibold text-blue hover:underline">
           {t.viewPlan}
         </Link>
       </InfoCard>

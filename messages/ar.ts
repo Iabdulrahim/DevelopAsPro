@@ -5,18 +5,23 @@
  */
 import type { Messages } from "./en";
 
-const ORDINAL: Record<number, string> = { 1: "الأولى", 2: "الثانية", 3: "الثالثة", 4: "الرابعة" };
+import { abp } from "./abp.ar";
+import { admin } from "./admin.ar";
+
+const ORDINAL: Record<number, string> = { 1: "الأولى", 2: "الثانية", 3: "الثالثة", 4: "الرابعة", 5: "الخامسة" };
 const sessionName = (n: number) => `الحصة ${ORDINAL[n] ?? n}`;
+const workshopName = (n: number) => `الورشة ${ORDINAL[n] ?? n}`;
 
 export const ar: Messages = {
   meta: {
-    appTitle: "رفيق تحدي QIIB للذكاء الاصطناعي المصرفي",
-    titleTemplate: "%s · تحدي QIIB للذكاء الاصطناعي المصرفي",
-    description:
-      "رفيق الدورة من CamelCode لنادي الدولي الإسلامي للبرمجة – المستوى المتقدم: خطّط، ابنِ، اختبر، انشر، واعرض مشروعك المصرفي بالذكاء الاصطناعي.",
+    appTitle: "App Studio من CamelCode",
+    titleTemplate: "%s · App Studio",
+    description: "App Studio من CamelCode — دورات موجَّهة تأخذ الطلاب من فكرة إلى تطبيق ويب مصمَّم ومبني ومنشور.",
     login: "تسجيل الدخول",
     dashboard: "لوحة المتابعة",
-    session: (n, title) => `${sessionName(n)}: ${title}`,
+    courses: "دوراتي",
+    admin: "الإدارة",
+    session: (unit, title) => `${unit}: ${title}`,
     step: (label, title) => `الخطوة ${label}: ${title}`,
     notFound: "الصفحة غير موجودة",
   },
@@ -27,12 +32,85 @@ export const ar: Messages = {
   },
 
   brand: {
+    appName: "App Studio",
+    by: "من CamelCode",
+    tagline: "خطّط وصمّم وابنِ وانشر تطبيقات حقيقية — خطوة بخطوة، مع ChatGPT وCodex كمساعدَين لك.",
+    footer: "App Studio من CamelCode",
+    logoHome: "App Studio من CamelCode — الصفحة الرئيسية",
     challenge: "تحدي QIIB للذكاء الاصطناعي المصرفي",
     club: "نادي الدولي الإسلامي للبرمجة · المستوى المتقدم",
     clubArabic: "نادي الدولي الإسلامي للبرمجة – المستوى المتقدم",
-    appName: "رفيق تحدي الذكاء الاصطناعي المصرفي",
-    footer: "CamelCode × نادي الدولي الإسلامي للبرمجة · المستوى المتقدم · تحدي الذكاء الاصطناعي المصرفي",
-    logoHome: "CamelCode — الذهاب إلى لوحة المتابعة",
+  },
+
+  courses: {
+    qiib: {
+      name: "QIIB المتقدّم",
+      subtitle: "تحدي الذكاء الاصطناعي المصرفي",
+      description: "من مشكلة بنكية إلى تطبيق Full-Stack منشور وعرض تقديمي للمسابقة النهائية — خلال أربع حصص.",
+      dashboardTitle: "تحدّيك في الذكاء الاصطناعي المصرفي",
+    },
+    abp: {
+      name: "ABP",
+      subtitle: "ابنِ تطبيقك الخاص",
+      description: "حوّل فكرتك الخاصة إلى تطبيق ويب صغير يعمل: صمّمه، ابنِه، اربطه بقاعدة بيانات وانشره — خلال خمس ورش.",
+      dashboardTitle: "ابنِ تطبيقك الخاص",
+    },
+  },
+
+  units: {
+    qiib: {
+      label: sessionName,
+      heading: "حصصك الأربع",
+      summary: (done, total, units) => `أنجزت ${done} من ${total} خطوة · ${units} من 4 حصص مكتملة`,
+      startFirst: "ابدأ الحصة الأولى",
+      unlocks: (prev) => `تُفتح عند إكمال ${sessionName(prev)}`,
+      complete: (n) => `اكتملت ${sessionName(n)}`,
+      completeTitle: (n) => `عمل رائع — اكتملت ${sessionName(n)}!`,
+      unlocked: (n, title) => `تم فتح ${sessionName(n)}: **${title}**.`,
+      start: (n) => `ابدأ ${sessionName(n)}`,
+      lockedTitle: "هذه الحصة مقفلة",
+      lockedText: (prev) => `تُفتح عند إكمال ${sessionName(prev)}.`,
+      railLabel: (n) => `خطوات ${sessionName(n)}`,
+      current: (title) => `الحصة الحالية: **${title}**. يمكنك دائمًا إعادة فتح الخطوات المكتملة من صفحات الحصص.`,
+      next: (n, label, title) => `التالي: **${sessionName(n)}**، الخطوة ${label} — ${title}`,
+      review: "مراجعة الحصة",
+      startCard: "ابدأ الحصة",
+      flowLabel: "مسار الحصة",
+      outcomes: "في نهاية هذه الحصة سيكون لديك",
+    },
+    abp: {
+      label: workshopName,
+      heading: "ورشك الخمس",
+      summary: (done, total, units) => `أنجزت ${done} من ${total} خطوة · ${units} من 5 ورش مكتملة`,
+      startFirst: "ابدأ الورشة الأولى",
+      unlocks: (prev) => `تُفتح عند إكمال ${workshopName(prev)}`,
+      complete: (n) => `اكتملت ${workshopName(n)}`,
+      completeTitle: (n) => `رائع — اكتملت ${workshopName(n)}!`,
+      unlocked: (n, title) => `تم فتح ${workshopName(n)}: **${title}**.`,
+      start: (n) => `ابدأ ${workshopName(n)}`,
+      lockedTitle: "هذه الورشة مقفلة",
+      lockedText: (prev) => `تُفتح عند إكمال ${workshopName(prev)}.`,
+      railLabel: (n) => `خطوات ${workshopName(n)}`,
+      current: (title) => `الورشة الحالية: **${title}**. يمكنك دائمًا إعادة فتح الخطوات المكتملة من صفحات الورش.`,
+      next: (n, label, title) => `التالي: **${workshopName(n)}**، الخطوة ${label} — ${title}`,
+      review: "مراجعة الورشة",
+      startCard: "ابدأ الورشة",
+      flowLabel: "مسار الورشة",
+      outcomes: "في نهاية هذه الورشة سيكون لديك",
+    },
+  },
+
+  platform: {
+    welcome: (name) => `أهلًا، ${name}`,
+    myCourses: "دوراتي",
+    intro: "اختر دورة لتتابع من حيث توقفت.",
+    open: "افتح الدورة",
+    progress: (percent) => `مكتملة بنسبة ${percent}%`,
+    noCoursesTitle: "لم تُضَف إلى أي دورة بعد",
+    noCoursesText: "حسابك جاهز، لكن لم تتم إضافتك إلى دورة بعد. اطلب من المدرّب إضافتك إلى دورة، ثم سجّل الدخول مرة أخرى.",
+    denied: "ليس لديك صلاحية لفتح تلك الدورة. افتح إحدى دوراتك أدناه.",
+    flow: ["فكّر", "خطّط", "صمّم", "ابنِ", "اربط", "اختبر", "انشر"],
+    flowLabel: "كيف يعمل App Studio",
   },
 
   common: {
@@ -59,6 +137,12 @@ export const ar: Messages = {
     tryAgain: "حاول مرة أخرى",
     goToDashboard: "اذهب إلى لوحة المتابعة",
     backToDashboard: "العودة إلى لوحة المتابعة",
+    myCourses: "دوراتي",
+    admin: "الإدارة",
+    cancel: "إلغاء",
+    confirm: "نعم، أنا متأكد",
+    download: "تنزيل",
+    copy: "نسخ",
   },
 
   flow: ["فكّر", "حدّد", "اسأل الذكاء الاصطناعي", "قرّر", "ابنِ", "اختبر", "حسّن", "اعرض"],
@@ -73,13 +157,12 @@ export const ar: Messages = {
     upNext: "التالية",
     submitted: "تم التسليم",
     updatedAfterSubmission: "عُدّل بعد التسليم",
-    sessionComplete: (n) => `اكتملت ${sessionName(n)}`,
   },
 
   login: {
     welcomeBack: "أهلًا بعودتك",
     intro: "سجّل الدخول باسم المستخدم وكلمة المرور التي أعطاك إياها المدرّب.",
-    tagline: "دليلك من مشكلة بنكية إلى تطبيق Full-Stack منشور وعرض تقديمي نهائي — خلال أربع حصص.",
+    tagline: "استوديو موجَّه يحوّل أفكارك إلى تطبيقات ويب حقيقية منشورة — مع ChatGPT وCodex كمساعدَين لك.",
     username: "اسم المستخدم",
     password: "كلمة المرور",
     submit: "تسجيل الدخول",
@@ -89,6 +172,7 @@ export const ar: Messages = {
     errors: {
       missing: "الرجاء إدخال اسم المستخدم وكلمة المرور.",
       invalid: "اسم المستخدم أو كلمة المرور غير صحيحة.",
+      inactive: "هذا الحساب غير مفعّل. الرجاء التواصل مع المدرّب.",
       dbConfig: "قاعدة بيانات الدورة غير مُعدّة بعد. الرجاء إبلاغ المدرّب.",
       dbDown: "تعذّر الوصول إلى قاعدة بيانات الدورة حاليًا. حاول بعد قليل أو أبلغ المدرّب.",
     },
@@ -96,37 +180,23 @@ export const ar: Messages = {
 
   dashboard: {
     welcome: (name) => `أهلًا، ${name}`,
-    title: "تحدّيك في الذكاء الاصطناعي المصرفي",
     project: (name) => `المشروع: ${name}`,
     courseProgress: "التقدّم في الدورة",
-    summary: (done, total, sessions) => `أنجزت ${done} من ${total} خطوة · ${sessions} من 4 حصص مكتملة`,
-    startSession1: "ابدأ الحصة الأولى",
     continue: "تابع من حيث توقفت",
-    next: (session, label, title) => `التالي: **${sessionName(session)}**، الخطوة ${label} — ${title}`,
     allComplete: "اكتملت جميع الخطوات",
-    sessionsTitle: "حصصك الأربع",
-    currentSession: (title) => `الحصة الحالية: **${title}**. يمكنك دائمًا إعادة فتح الخطوات المكتملة من صفحات الحصص.`,
+    blueprint: "مخطط المشروع (Blueprint)",
+    blueprintText: "كل ما قرّرته حتى الآن في مكان واحد — جاهز للنسخ أو التنزيل لـ Codex.",
   },
 
   sessionCard: {
-    unlocks: (prev) => `تُفتح عند إكمال ${sessionName(prev)}`,
-    review: "مراجعة الحصة",
     continue: "متابعة",
-    start: "ابدأ الحصة",
   },
 
   sessionPage: {
-    completeTitle: (n) => `عمل رائع — اكتملت ${sessionName(n)}!`,
-    unlocked: (n, title) => `تم فتح ${sessionName(n)}: **${title}**.`,
-    startSession: (n) => `ابدأ ${sessionName(n)}`,
-    lockedTitle: "هذه الحصة مقفلة",
-    lockedText: (prev) => `تُفتح عند إكمال ${sessionName(prev)}.`,
     goToCurrent: "اذهب إلى خطوتك الحالية",
     steps: "الخطوات",
-    sessionFlow: "مسار الحصة",
     startWith: (label) => `ابدأ بالخطوة ${label}`,
     continueWith: (label) => `تابع بالخطوة ${label}`,
-    outcomesTitle: "في نهاية هذه الحصة سيكون لديك",
   },
 
   stepPage: {
@@ -134,7 +204,6 @@ export const ar: Messages = {
     lockedText: "تُفتح الخطوات بالترتيب، حتى يستفيد كل prompt مما حفظته قبله.",
     goTo: (label, title) => `اذهب إلى الخطوة ${label}: ${title}`,
     notAvailable: "هذه الخطوة غير متاحة.",
-    railLabel: (n) => `خطوات ${sessionName(n)}`,
     railCompleted: "(مكتملة)",
     railLocked: "(مقفلة)",
     railCurrent: "(الصفحة الحالية)",
@@ -157,6 +226,7 @@ export const ar: Messages = {
 
   prompt: {
     chatgpt: "Prompt لـ ChatGPT",
+    chatgptImage: "Prompt صورة لـ ChatGPT",
     codex: "Prompt لـ Codex",
     region: (code, title) => `Prompt ${code}: ${title}`,
     textLabel: (code) => `نص الـ prompt ${code}`,
@@ -236,6 +306,7 @@ export const ar: Messages = {
     submitLocked: "أكمل جميع الخطوات السابقة قبل التسليم.",
     pptxLocked: "أكمل خطوات الحصة الرابعة السابقة أولًا.",
     pptxFailed: "تعذّر إنشاء العرض التقديمي.",
+    forbidden: "ليس لديك صلاحية لهذه الدورة.",
   },
 
   validation: {
@@ -863,7 +934,7 @@ export const ar: Messages = {
       featureDescription: "وصف قصير",
       pages: "الصفحات (صفحة في كل سطر، 4 كحد أقصى)",
       liveUrl: "الرابط المباشر:",
-      noUrl: "غير محفوظ — أضفه في [الحصة الثالثة · النشر](/session/3/launch). رمز QR يحتاجه.",
+      noUrl: "غير محفوظ — أضفه في [الحصة الثالثة · النشر](/courses/qiib/session/3/launch). رمز QR يحتاجه.",
       demo: "ما الذي ستعرضه (خطوة في كل سطر، 5 كحد أقصى)",
       chatgpt: "ساعدني ChatGPT في… (بند في كل سطر)",
       codex: "ساعدني Codex في… (بند في كل سطر)",
@@ -886,10 +957,10 @@ export const ar: Messages = {
       downloaded: (file) => `تم تنزيل ${file}`,
       failed: "تعذّر إنشاء العرض التقديمي.",
       failedSuffix: "حاول مرة أخرى. إذا استمرت المشكلة أبلغ المدرّب.",
-      noUrl: "لم يُحفظ رابط منشور بعد، لذلك لن تحتوي شريحة العرض المباشر على رمز QR. [أضف رابط Vercel](/session/3/launch).",
+      noUrl: "لم يُحفظ رابط منشور بعد، لذلك لن تحتوي شريحة العرض المباشر على رمز QR. [أضف رابط Vercel](/courses/qiib/session/3/launch).",
       lastGenerated: (date) => `آخر إنشاء: ${date}. غيّرت شيئًا؟ أنشئه مرة أخرى.`,
       openCheck: "افتح الملف في PowerPoint أو Keynote أو Google Slides وراجع كل شريحة قبل العرض.",
-      editHint: "تريد تغيير النص؟ عدّله في [محتوى العرض التقديمي](/session/4/presentation-content) ثم أنشئه مرة أخرى.",
+      editHint: "تريد تغيير النص؟ عدّله في [محتوى العرض التقديمي](/courses/qiib/session/4/presentation-content) ثم أنشئه مرة أخرى.",
       languageNote: "تُنشأ الشرائح باللغة العربية. بدّل الموقع إلى الإنجليزية لإنشاء عرض بالإنجليزية.",
     },
     practice: {
@@ -926,6 +997,9 @@ export const ar: Messages = {
       failed: "تعذّر التسليم. تحقّق من الاتصال وحاول مرة أخرى.",
     },
   },
+
+  admin,
+  abp,
 
   // -------------------------------------------------------------------------
   // Generated presentation (PPTX) and practice material

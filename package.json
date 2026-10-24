@@ -2,16 +2,17 @@
   "name": "qiib-ai-banking-companion",
   "version": "1.0.0",
   "private": true,
-  "description": "QIIB AI Banking Challenge Companion — CamelCode course companion for the QIIB Coding Club Advanced Level",
+  "description": "App Studio by CamelCode — multi-course companion (QIIB Advanced · Banking Challenge, ABP · Build Your Own App)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test tests/*.test.ts && tsx --import ./tests/server/setup.mjs --test tests/server/*.test.ts",
     "db:init": "tsx scripts/init-db.ts",
-    "db:seed": "tsx scripts/seed-students.ts"
+    "db:seed": "tsx scripts/seed-students.ts",
+    "db:admin": "tsx scripts/create-admin.ts"
   },
   "engines": {
     "node": ">=20.9"

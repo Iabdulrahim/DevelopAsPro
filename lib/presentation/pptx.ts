@@ -18,20 +18,20 @@ import { BRAND, FONT, FONT_AR, themeFor, type SlideTheme } from "./theme";
  * Student-written text keeps its own direction (Arabic → RTL, English → LTR); URLs are always LTR.
  */
 
-type Slide = PptxGenJS.Slide;
+export type Slide = PptxGenJS.Slide;
 type TextProps = PptxGenJS.TextPropsOptions;
 type Labels = ReturnType<typeof getMessages>["presentation"]["slides"];
 
-const W = 13.333;
-const MARGIN = 0.6;
-const CONTENT_W = W - MARGIN * 2;
+export const W = 13.333;
+export const MARGIN = 0.6;
+export const CONTENT_W = W - MARGIN * 2;
 
 // ---------------------------------------------------------------------------
 // Brand assets (assets/ppt, bundled with the route via outputFileTracingIncludes)
 // ---------------------------------------------------------------------------
 
 const assetCache = new Map<string, string>();
-function asset(name: string): string {
+export function asset(name: string): string {
   let data = assetCache.get(name);
   if (!data) {
     const file = readFileSync(join(process.cwd(), "assets", "ppt", name));
@@ -42,20 +42,20 @@ function asset(name: string): string {
 }
 
 // Native pixel sizes → keep aspect ratios exact (logos must never be distorted).
-const LOGO_RATIO = 1076 / 201;
-const WORDMARK_RATIO = 752 / 195;
-const CHEVRON_RATIO = 240 / 277; // chevron-solid / chevron-outline (w / h)
+export const LOGO_RATIO = 1076 / 201;
+export const WORDMARK_RATIO = 752 / 195;
+export const CHEVRON_RATIO = 240 / 277; // chevron-solid / chevron-outline (w / h)
 
 // ---------------------------------------------------------------------------
 // Deck context
 // ---------------------------------------------------------------------------
 
-type Deck = {
+/** Course-independent deck context — shared by the QIIB and ABP decks (lib/presentation/abp-pptx.ts). */
+export type BaseDeck = {
   pptx: PptxGenJS;
   t: SlideTheme;
   rtl: boolean;
   font: string;
-  L: Labels;
   /** Mirrors an x-position in RTL decks. */
   X: (x: number, w: number) => number;
   /** Start-side alignment ("left" in LTR, "right" in RTL). */
@@ -63,21 +63,37 @@ type Deck = {
   end: "left" | "right";
 };
 
+type Deck = BaseDeck & { L: Labels };
+
+/** A new 16:9 deck with the CamelCode theme for `style`, mirrored for Arabic. */
+export function createBaseDeck(style: string, locale: Locale, meta: { author: string; title: string }): BaseDeck {
+  const rtl = locale === "ar";
+  const font = rtl ? FONT_AR : FONT;
+  const pptx = new PptxGenJS();
+  pptx.layout = "LAYOUT_WIDE";
+  pptx.author = meta.author;
+  pptx.company = "CamelCode";
+  pptx.title = meta.title;
+  pptx.theme = { headFontFace: font, bodyFontFace: font };
+  if (rtl) pptx.rtlMode = true;
+  return { pptx, t: themeFor(style), rtl, font, X: (x, w) => (rtl ? W - x - w : x), start: rtl ? "right" : "left", end: rtl ? "left" : "right" };
+}
+
 /** Like the browser's dir="auto": the first strong letter decides the paragraph direction. */
 const FIRST_STRONG = /[A-Za-z\u00C0-\u024F\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
-const isArabicText = (s: string) => {
+export const isArabicText = (s: string) => {
   const ch = s.match(FIRST_STRONG)?.[0];
   return Boolean(ch && /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(ch));
 };
 
 /** Picks a font size by text length: [[maxChars, size], ...] */
-function sizeFor(text: string, steps: [number, number][], min: number): number {
+export function sizeFor(text: string, steps: [number, number][], min: number): number {
   for (const [max, size] of steps) if (text.length <= max) return size;
   return min;
 }
 
 /** System text (labels/titles written by the app). */
-function sys(d: Deck, extra: TextProps = {}): TextProps {
+export function sys(d: BaseDeck, extra: TextProps = {}): TextProps {
   return {
     fontFace: d.font,
     color: d.t.text,
@@ -91,12 +107,12 @@ function sys(d: Deck, extra: TextProps = {}): TextProps {
 }
 
 /** Student-written text: aligned with the deck, but its paragraph direction follows its own script. */
-function own(d: Deck, text: string, extra: TextProps = {}): TextProps {
+export function own(d: BaseDeck, text: string, extra: TextProps = {}): TextProps {
   const rtl = isArabicText(text);
   return sys(d, { rtlMode: rtl, lang: rtl ? "ar-QA" : "en-US", ...extra });
 }
 
-function card(d: Deck, s: Slide, x: number, y: number, w: number, h: number, opts: { fill?: string; line?: string; lineW?: number } = {}) {
+export function card(d: BaseDeck, s: Slide, x: number, y: number, w: number, h: number, opts: { fill?: string; line?: string; lineW?: number } = {}) {
   s.addShape("roundRect", {
     x: d.X(x, w),
     y,
@@ -108,11 +124,11 @@ function card(d: Deck, s: Slide, x: number, y: number, w: number, h: number, opt
   });
 }
 
-function rect(d: Deck, s: Slide, x: number, y: number, w: number, h: number, color: string) {
+export function rect(d: BaseDeck, s: Slide, x: number, y: number, w: number, h: number, color: string) {
   s.addShape("rect", { x: d.X(x, w), y, w, h, fill: { color }, line: { color, width: 0 } });
 }
 
-function label(d: Deck, s: Slide, text: string, x: number, y: number, w: number, color?: string) {
+export function label(d: BaseDeck, s: Slide, text: string, x: number, y: number, w: number, color?: string) {
   s.addText(
     d.rtl ? text : text.toUpperCase(),
     sys(d, { x: d.X(x, w), y, w, h: 0.3, fontSize: d.rtl ? 12 : 11, bold: true, color: color ?? d.t.muted, charSpacing: d.rtl ? 0 : 1.5 }),
@@ -120,7 +136,7 @@ function label(d: Deck, s: Slide, text: string, x: number, y: number, w: number,
 }
 
 /** Title block, big decorative number and footer shared by every content slide. */
-function contentSlide(d: Deck, n: number, total: number, kicker: string, title: string): Slide {
+export function contentSlide(d: BaseDeck, n: number, total: number, kicker: string, title: string): Slide {
   const { t } = d;
   const s = d.pptx.addSlide();
   s.background = { color: t.bg };
@@ -403,26 +419,11 @@ function aiSlide(d: Deck, c: PresentationContent, n: number, total: number) {
 export type PptxOptions = { style: string; highlight: number; author: string; locale: Locale };
 
 export async function generatePresentation(c: PresentationContent, opts: PptxOptions): Promise<Buffer> {
-  const rtl = opts.locale === "ar";
-  const font = rtl ? FONT_AR : FONT;
-  const pptx = new PptxGenJS();
-  pptx.layout = "LAYOUT_WIDE";
-  pptx.author = opts.author || "QIIB Coding Club student";
-  pptx.company = "CamelCode";
-  pptx.title = `${c.title.projectName} — ${getMessages(opts.locale).brand.challenge}`;
-  pptx.theme = { headFontFace: font, bodyFontFace: font };
-  if (rtl) pptx.rtlMode = true;
-
-  const d: Deck = {
-    pptx,
-    t: themeFor(opts.style),
-    rtl,
-    font,
-    L: getMessages(opts.locale).presentation.slides,
-    X: (x, w) => (rtl ? W - x - w : x),
-    start: rtl ? "right" : "left",
-    end: rtl ? "left" : "right",
-  };
+  const base = createBaseDeck(opts.style, opts.locale, {
+    author: opts.author || "QIIB Coding Club student",
+    title: `${c.title.projectName} — ${getMessages(opts.locale).brand.challenge}`,
+  });
+  const d: Deck = { ...base, L: getMessages(opts.locale).presentation.slides };
   const total = 7;
   titleSlide(d, c, opts.style === "Minimal", opts.locale);
   problemSlide(d, c, 2, total);
@@ -432,7 +433,7 @@ export async function generatePresentation(c: PresentationContent, opts: PptxOpt
   await demoSlide(d, c, 6, total);
   aiSlide(d, c, 7, total);
 
-  const out = await pptx.write({ outputType: "nodebuffer" });
+  const out = await d.pptx.write({ outputType: "nodebuffer" });
   return out as Buffer;
 }
 

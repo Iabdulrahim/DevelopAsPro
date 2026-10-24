@@ -98,7 +98,7 @@ export function Fix() {
             </div>
           ))}
         </dl>
-        <Link href="/session/3/peer-test" className="mt-3 inline-block text-sm font-semibold text-blue hover:underline">
+        <Link href="/courses/qiib/session/3/peer-test" className="mt-3 inline-block text-sm font-semibold text-blue hover:underline">
           {t.edit}
         </Link>
       </InfoCard>

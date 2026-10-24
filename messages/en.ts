@@ -1,16 +1,21 @@
 /**
  * English interface text. messages/ar.ts must provide the same keys (enforced by the Messages type).
  * Rich strings (rendered with <Rich>) may use **bold**, `code` (always shown LTR) and [link](https://…).
+ * The admin interface and the ABP course live in messages/admin.en.ts and messages/abp.en.ts.
  */
+import { abp } from "./abp.en";
+import { admin } from "./admin.en";
+
 export const en = {
   meta: {
-    appTitle: "QIIB AI Banking Challenge Companion",
-    titleTemplate: "%s · QIIB AI Banking Challenge",
-    description:
-      "CamelCode course companion for the QIIB Coding Club Advanced Level — plan, build, test, launch and present your AI banking project.",
+    appTitle: "App Studio by CamelCode",
+    titleTemplate: "%s · App Studio",
+    description: "App Studio by CamelCode — guided courses that take students from an idea to a designed, built and launched web app.",
     login: "Log in",
     dashboard: "Dashboard",
-    session: (n: number, title: string) => `Session ${n}: ${title}`,
+    courses: "My courses",
+    admin: "Admin",
+    session: (unit: string, title: string) => `${unit}: ${title}`,
     step: (label: string, title: string) => `Step ${label}: ${title}`,
     notFound: "Page not found",
   },
@@ -21,12 +26,89 @@ export const en = {
   },
 
   brand: {
+    appName: "App Studio",
+    by: "by CamelCode",
+    tagline: "Plan, design, build and launch real apps — step by step, with ChatGPT and Codex as your assistants.",
+    footer: "App Studio by CamelCode",
+    logoHome: "App Studio by CamelCode — home",
+    // QIIB Advanced course branding (used inside the QIIB course and its presentation only)
     challenge: "QIIB AI Banking Challenge",
     club: "QIIB Coding Club · Advanced Level",
     clubArabic: "نادي الدولي الإسلامي للبرمجة – المستوى المتقدم",
-    appName: "AI Banking Challenge Companion",
-    footer: "CamelCode × QIIB Coding Club · Advanced Level · AI Banking Challenge",
-    logoHome: "CamelCode — go to dashboard",
+  },
+
+  /** Course names (the platform is App Studio; these are the courses inside it). */
+  courses: {
+    qiib: {
+      name: "QIIB Advanced",
+      subtitle: "Banking Challenge",
+      description: "From a banking problem to a deployed full-stack app and a final competition presentation — in four sessions.",
+      dashboardTitle: "Your AI Banking Challenge",
+    },
+    abp: {
+      name: "ABP",
+      subtitle: "Build Your Own App",
+      description: "Turn your own idea into a small, working web app: design it, build it, connect a database and launch it — in five workshops.",
+      dashboardTitle: "Build Your Own App",
+    },
+  },
+
+  /** Course-specific words for a course unit: QIIB has sessions, ABP has workshops. */
+  units: {
+    qiib: {
+      label: (n: number) => `Session ${n}`,
+      heading: "Your four sessions",
+      summary: (done: number, total: number, units: number) => `${done} of ${total} steps completed · ${units} of 4 sessions complete`,
+      startFirst: "Start Session 1",
+      unlocks: (prev: number) => `Unlocks when Session ${prev} is complete`,
+      complete: (n: number) => `Session ${n} complete`,
+      completeTitle: (n: number) => `Great work — Session ${n} is complete!`,
+      unlocked: (n: number, title: string) => `Session ${n}: **${title}** is now unlocked.`,
+      start: (n: number) => `Start Session ${n}`,
+      lockedTitle: "This session is locked",
+      lockedText: (prev: number) => `It unlocks when you complete Session ${prev}.`,
+      railLabel: (n: number) => `Session ${n} steps`,
+      current: (title: string) => `Current session: **${title}**. Completed steps can always be reopened from the session pages.`,
+      next: (n: number, label: string, title: string) => `Next: **Session ${n}**, Step ${label} — ${title}`,
+      review: "Review session",
+      startCard: "Start session",
+      flowLabel: "Session flow",
+      outcomes: "By the end of this session you will have",
+    },
+    abp: {
+      label: (n: number) => `Workshop ${n}`,
+      heading: "Your five workshops",
+      summary: (done: number, total: number, units: number) => `${done} of ${total} steps completed · ${units} of 5 workshops complete`,
+      startFirst: "Start Workshop 1",
+      unlocks: (prev: number) => `Unlocks when Workshop ${prev} is complete`,
+      complete: (n: number) => `Workshop ${n} complete`,
+      completeTitle: (n: number) => `Amazing — Workshop ${n} is complete!`,
+      unlocked: (n: number, title: string) => `Workshop ${n}: **${title}** is now unlocked.`,
+      start: (n: number) => `Start Workshop ${n}`,
+      lockedTitle: "This workshop is locked",
+      lockedText: (prev: number) => `It unlocks when you complete Workshop ${prev}.`,
+      railLabel: (n: number) => `Workshop ${n} steps`,
+      current: (title: string) => `Current workshop: **${title}**. Completed steps can always be reopened from the workshop pages.`,
+      next: (n: number, label: string, title: string) => `Next: **Workshop ${n}**, Step ${label} — ${title}`,
+      review: "Review workshop",
+      startCard: "Start workshop",
+      flowLabel: "Workshop flow",
+      outcomes: "By the end of this workshop you will have",
+    },
+  },
+
+  /** Platform pages shared by every course (My Courses, empty state). */
+  platform: {
+    welcome: (name: string) => `Welcome, ${name}`,
+    myCourses: "My courses",
+    intro: "Choose a course to continue where you left off.",
+    open: "Open course",
+    progress: (percent: number) => `${percent}% complete`,
+    noCoursesTitle: "No course assigned yet",
+    noCoursesText: "Your account is ready, but you haven't been added to a course yet. Please ask your instructor to assign you to a course, then log in again.",
+    denied: "You don't have access to that course. Open one of your courses below.",
+    flow: ["Think", "Plan", "Design", "Build", "Connect", "Test", "Launch"],
+    flowLabel: "How App Studio works",
   },
 
   common: {
@@ -53,6 +135,12 @@ export const en = {
     tryAgain: "Try again",
     goToDashboard: "Go to dashboard",
     backToDashboard: "Back to dashboard",
+    myCourses: "My courses",
+    admin: "Admin",
+    cancel: "Cancel",
+    confirm: "Yes, I'm sure",
+    download: "Download",
+    copy: "Copy",
   },
 
   flow: ["Think", "Define", "Ask AI", "Decide", "Build", "Test", "Improve", "Present"],
@@ -67,13 +155,12 @@ export const en = {
     upNext: "Up next",
     submitted: "Submitted",
     updatedAfterSubmission: "Updated after submission",
-    sessionComplete: (n: number) => `Session ${n} complete`,
   },
 
   login: {
     welcomeBack: "Welcome back",
     intro: "Log in with the username and password from your instructor.",
-    tagline: "Your guide from a banking problem to a live full-stack app and a final presentation — in four sessions.",
+    tagline: "Your guided studio for turning ideas into real, launched web apps — with ChatGPT and Codex as your assistants.",
     username: "Username",
     password: "Password",
     submit: "Log in",
@@ -83,6 +170,7 @@ export const en = {
     errors: {
       missing: "Please enter your username and password.",
       invalid: "Incorrect username or password.",
+      inactive: "This account is not active. Please ask your instructor.",
       dbConfig: "The course database is not configured yet. Please tell your instructor.",
       dbDown: "We can't reach the course database right now. Please try again in a moment or tell your instructor.",
     },
@@ -90,39 +178,23 @@ export const en = {
 
   dashboard: {
     welcome: (name: string) => `Welcome, ${name}`,
-    title: "Your AI Banking Challenge",
     project: (name: string) => `Project: ${name}`,
     courseProgress: "Course progress",
-    summary: (done: number, total: number, sessions: number) =>
-      `${done} of ${total} steps completed · ${sessions} of 4 sessions complete`,
-    startSession1: "Start Session 1",
     continue: "Continue where you left off",
-    next: (session: number, label: string, title: string) => `Next: **Session ${session}**, Step ${label} — ${title}`,
     allComplete: "All steps complete",
-    sessionsTitle: "Your four sessions",
-    currentSession: (title: string) =>
-      `Current session: **${title}**. Completed steps can always be reopened from the session pages.`,
+    blueprint: "Project Blueprint",
+    blueprintText: "Everything you have decided so far, in one place — ready to copy or download for Codex.",
   },
 
   sessionCard: {
-    unlocks: (prev: number) => `Unlocks when Session ${prev} is complete`,
-    review: "Review session",
     continue: "Continue",
-    start: "Start session",
   },
 
   sessionPage: {
-    completeTitle: (n: number) => `Great work — Session ${n} is complete!`,
-    unlocked: (n: number, title: string) => `Session ${n}: **${title}** is now unlocked.`,
-    startSession: (n: number) => `Start Session ${n}`,
-    lockedTitle: "This session is locked",
-    lockedText: (prev: number) => `It unlocks when you complete Session ${prev}.`,
     goToCurrent: "Go to your current step",
     steps: "Steps",
-    sessionFlow: "Session flow",
     startWith: (label: string) => `Start with Step ${label}`,
     continueWith: (label: string) => `Continue with Step ${label}`,
-    outcomesTitle: "By the end of this session you will have",
   },
 
   stepPage: {
@@ -130,7 +202,6 @@ export const en = {
     lockedText: "Steps open in order, so every prompt can use what you saved before.",
     goTo: (label: string, title: string) => `Go to Step ${label}: ${title}`,
     notAvailable: "This step is not available.",
-    railLabel: (n: number) => `Session ${n} steps`,
     railCompleted: "(completed)",
     railLocked: "(locked)",
     railCurrent: "(current page)",
@@ -153,6 +224,7 @@ export const en = {
 
   prompt: {
     chatgpt: "ChatGPT prompt",
+    chatgptImage: "ChatGPT image prompt",
     codex: "Codex prompt",
     region: (code: string, title: string) => `Prompt ${code}: ${title}`,
     textLabel: (code: string) => `${code} prompt text`,
@@ -233,6 +305,7 @@ export const en = {
     submitLocked: "Complete all earlier steps before submitting.",
     pptxLocked: "Complete the earlier Session 4 steps first.",
     pptxFailed: "The presentation could not be generated.",
+    forbidden: "You don't have access to this course.",
   },
 
   validation: {
@@ -883,7 +956,7 @@ export const en = {
       featureDescription: "Short description",
       pages: "Pages (one per line, max 4)",
       liveUrl: "Live URL:",
-      noUrl: "Not saved — add it in [Session 3 · Launch](/session/3/launch). The QR code needs it.",
+      noUrl: "Not saved — add it in [Session 3 · Launch](/courses/qiib/session/3/launch). The QR code needs it.",
       demo: "What you will demonstrate (one step per line, max 5)",
       chatgpt: "ChatGPT helped me… (one per line)",
       codex: "Codex helped me… (one per line)",
@@ -906,10 +979,10 @@ export const en = {
       downloaded: (file: string) => `Downloaded ${file}`,
       failed: "The presentation could not be generated.",
       failedSuffix: "Please try again. If it keeps failing, tell your instructor.",
-      noUrl: "No live URL is saved yet, so the demo slide will not have a QR code. [Add your Vercel URL](/session/3/launch).",
+      noUrl: "No live URL is saved yet, so the demo slide will not have a QR code. [Add your Vercel URL](/courses/qiib/session/3/launch).",
       lastGenerated: (date: string) => `Last generated on ${date}. Changed something? Generate it again.`,
       openCheck: "Open the downloaded file in PowerPoint, Keynote or Google Slides and check every slide before presenting.",
-      editHint: "Want to change the text? Edit it in [Presentation Content](/session/4/presentation-content) and generate again.",
+      editHint: "Want to change the text? Edit it in [Presentation Content](/courses/qiib/session/4/presentation-content) and generate again.",
       languageNote: "The slides are generated in English. Switch the website to Arabic to generate an Arabic presentation.",
     },
     practice: {
@@ -946,6 +1019,9 @@ export const en = {
       failed: "Submission failed. Check your connection and try again.",
     },
   },
+
+  admin,
+  abp,
 
   // -------------------------------------------------------------------------
   // Generated presentation (PPTX) and practice material

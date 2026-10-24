@@ -70,7 +70,7 @@ export function DiscussProblem() {
         <p dir="auto" className="break-words text-start">
           {chosenProblemText(data, m) || <em>{t.noneChosen}</em>}
         </p>
-        <Link href="/session/1/choose-problem" className="mt-2 inline-block text-sm font-semibold text-blue hover:underline">
+        <Link href="/courses/qiib/session/1/choose-problem" className="mt-2 inline-block text-sm font-semibold text-blue hover:underline">
           {t.change}
         </Link>
       </InfoCard>
@@ -178,7 +178,7 @@ export function DiscussPlan() {
   const t = m.s1.discussPlan;
   return (
     <>
-      <ProjectSummaryCard data={data} editHref="/session/1/final-idea" title={m.summary.savedIdea} />
+      <ProjectSummaryCard data={data} editHref="/courses/qiib/session/1/final-idea" title={m.summary.savedIdea} />
       <HowTo title={m.howTo} steps={t.howTo} />
       <PromptCard
         code="S1-C"

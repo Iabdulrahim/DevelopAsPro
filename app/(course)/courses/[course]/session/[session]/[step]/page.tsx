@@ -5,25 +5,25 @@ import { ArrowRightIcon, LockIcon } from "@/components/icons";
 import { StepRail } from "@/components/StepRail";
 import { StepShell } from "@/components/steps/StepShell";
 import { btn } from "@/components/ui";
-import { adjacentSteps, getStepBySlug, isSessionNumber, stepHref, stepText } from "@/lib/course";
+import { adjacentSteps, courseHref, courseName, getStepBySlug, isCourseId, stepHref, stepText, unitHref, unitText } from "@/lib/courses";
+import { updatedAfterSubmission } from "@/lib/course-projects";
 import { loadCourseState } from "@/lib/course-state";
 import { getI18n } from "@/lib/i18n/server";
-import { updatedAfterSubmission } from "@/lib/project";
 
-export async function generateMetadata({ params }: PageProps<"/session/[session]/[step]">): Promise<Metadata> {
-  const { session, step } = await params;
+export async function generateMetadata({ params }: PageProps<"/courses/[course]/session/[session]/[step]">): Promise<Metadata> {
+  const { course, session, step } = await params;
   const { m } = await getI18n();
-  const s = getStepBySlug(Number(session), step);
+  const s = isCourseId(course) ? getStepBySlug(course, Number(session), step) : undefined;
   return { title: s ? m.meta.step(s.label, stepText(s, m).title) : m.meta.notFound };
 }
 
-export default async function StepPage({ params }: PageProps<"/session/[session]/[step]">) {
-  const { session: rawSession, step: slug } = await params;
+export default async function StepPage({ params }: PageProps<"/courses/[course]/session/[session]/[step]">) {
+  const { course: courseParam, session: rawSession, step: slug } = await params;
+  const { user, course, project, progress } = await loadCourseState(courseParam);
   const n = Number(rawSession);
-  const step = isSessionNumber(n) ? getStepBySlug(n, slug) : undefined;
-  if (!isSessionNumber(n) || !step) notFound();
+  const step = getStepBySlug(course.id, n, slug);
+  if (!step) notFound();
 
-  const { user, project, progress } = await loadCourseState();
   const { m } = await getI18n();
   const state = progress.steps[step.id];
   const text = stepText(step, m);
@@ -46,20 +46,25 @@ export default async function StepPage({ params }: PageProps<"/session/[session]
     );
   }
 
-  const { prev, next } = adjacentSteps(step.id);
+  const { prev, next } = adjacentSteps(step);
+  const unit = progress.sessions.find((s) => s.number === n)!;
   return (
     <StepShell
       key={step.id}
       step={{
         id: step.id,
+        course: course.id,
         session: step.session,
-        sessionTitle: m.course.sessions[n].title,
+        unitLabel: m.units[course.id].label(n),
+        sessionTitle: unitText(course.id, n, m).title,
         label: step.label,
         title: text.title,
         summary: text.summary,
         output: text.output,
         fields: step.fields,
+        ownCompletion: Boolean(step.ownCompletion),
       }}
+      crumbs={{ courseName: courseName(course.id, m).name, courseHref: courseHref(course.id), unitHref: unitHref(course.id, n) }}
       savedData={project.data}
       completed={state.completed}
       prevHref={prev ? stepHref(prev) : undefined}
@@ -72,7 +77,7 @@ export default async function StepPage({ params }: PageProps<"/session/[session]
         completedSteps: progress.done,
         totalSteps: progress.total,
       }}
-      rail={<StepRail session={progress.sessions[n - 1]} activeId={step.id} m={m} />}
+      rail={<StepRail course={course.id} session={unit} activeId={step.id} m={m} />}
     />
   );
 }

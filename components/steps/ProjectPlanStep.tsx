@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { AddButton, Group, Item, ListField, removeAt, replaceAt } from "../FormBlocks";
 import {
   describePlanIssue,
   emptyApi,
@@ -10,13 +11,12 @@ import {
   HTTP_METHODS,
   importProjectPlan,
   PLAN_LIMITS,
-  textToList,
   type PlanImportResult,
   type ProjectPlan,
 } from "@/lib/project-plan";
 import { TextArea, TextField } from "../FormField";
 import { useI18n } from "../I18nProvider";
-import { AlertIcon, CheckCircleIcon, PlusIcon, TrashIcon, WandIcon } from "../icons";
+import { AlertIcon, CheckCircleIcon, WandIcon } from "../icons";
 import { PromptCard } from "../PromptCard";
 import { Rich } from "../Rich";
 import { btn, input } from "../ui";
@@ -255,69 +255,6 @@ function ImportError({ result, onTryAgain }: { result: Extract<PlanImportResult,
 
 // ---------------------------------------------------------------------------
 // The editable plan
-
-/** A list edited as a textarea, one item per line. Keeps the typed text while editing. */
-function ListField({ label, value, onChange, rows = 3 }: { label: string; value: string[]; onChange: (v: string[]) => void; rows?: number }) {
-  const joined = value.join("\n");
-  const [draft, setDraft] = useState(joined);
-  const [synced, setSynced] = useState(joined);
-  if (joined !== synced) {
-    // Changed from outside (a row above was removed) — show the new value.
-    setSynced(joined);
-    setDraft(joined);
-  }
-  return (
-    <TextArea
-      label={label}
-      value={draft}
-      rows={rows}
-      maxLength={6000}
-      onChange={(v) => {
-        const next = textToList(v);
-        setDraft(v);
-        setSynced(next.join("\n"));
-        onChange(next);
-      }}
-    />
-  );
-}
-
-function Group({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <fieldset className="space-y-3 border-t border-line pt-4 first:border-t-0 first:pt-0">
-      <legend className="float-start mb-1 w-full text-base font-bold text-navy">{title}</legend>
-      {hint && <p className="clear-both text-sm text-navy-soft">{hint}</p>}
-      <div className="clear-both space-y-3">{children}</div>
-    </fieldset>
-  );
-}
-
-function Item({ title, onRemove, removeLabel, children }: { title: string; onRemove?: () => void; removeLabel?: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-3 rounded-control border border-line bg-cream p-3 sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold">{title}</h3>
-        {onRemove && (
-          <button type="button" className={`${btn.ghost} min-h-9 px-3 py-1.5`} onClick={onRemove}>
-            <TrashIcon className="size-4" /> {removeLabel}
-          </button>
-        )}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" className={btn.ghost} onClick={onClick}>
-      <PlusIcon className="size-4" /> {label}
-    </button>
-  );
-}
-
-const replaceAt = <T,>(items: T[], index: number, value: T) => items.map((x, i) => (i === index ? value : x));
-const removeAt = <T,>(items: T[], index: number) => items.filter((_, i) => i !== index);
 
 function PlanForm({ plan, onChange }: { plan: ProjectPlan; onChange: (plan: ProjectPlan) => void }) {
   const { m } = useI18n();
