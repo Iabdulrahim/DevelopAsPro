@@ -36,7 +36,10 @@ Rules:
 export function promptA1B(): string {
   return `Thank you! Now sum up the FINAL app idea we agreed on.
 
-Answer with ONLY one JSON object — no text before or after it, no Markdown, no code fences.
+Answer with ONLY one JSON object.
+Put the JSON inside ONE code block that starts with \`\`\`json and ends with \`\`\`, so I can press the code block's "Copy code" button and copy only the JSON.
+Write nothing outside the code block — no text before or after it.
+Inside the code block: plain JSON only — no Markdown, straight double quotes (") only (no “ ” or « »), no comments and no trailing commas.
 Use EXACTLY these keys (keep the keys in English) and fill in every value:
 
 ${IDEA_JSON_TEMPLATE}
@@ -76,7 +79,10 @@ Rules:
 export function promptA1D(): string {
   return `Now output the FINAL page plan we agreed on.
 
-Answer with ONLY one JSON object — no text before or after it, no Markdown, no code fences.
+Answer with ONLY one JSON object.
+Put the JSON inside ONE code block that starts with \`\`\`json and ends with \`\`\`, so I can press the code block's "Copy code" button and copy only the JSON.
+Write nothing outside the code block — no text before or after it.
+Inside the code block: plain JSON only — no Markdown, straight double quotes (") only (no “ ” or « »), no comments and no trailing commas.
 Use EXACTLY these keys (keep the keys in English). Put 1 to 3 page objects in "pages":
 
 ${PAGES_JSON_TEMPLATE}

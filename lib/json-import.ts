@@ -6,10 +6,14 @@
 
 export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Removes invisible characters that break JSON.parse (BOM, zero-width, non-breaking spaces). */
+/**
+ * Removes invisible characters that break JSON.parse: BOM, zero-width characters, and the
+ * left-to-right / right-to-left direction marks that copying Arabic text often adds; also turns
+ * non-breaking spaces into normal spaces.
+ */
 export function normaliseAiText(raw: string): string {
   return raw
-    .replace(/[﻿​-‍⁠]/g, "")
+    .replace(/[﻿​-‏⁠؜‪-‮⁦-⁩]/g, "")
     .replace(/ /g, " ")
     .replace(/\r\n?/g, "\n")
     .trim();

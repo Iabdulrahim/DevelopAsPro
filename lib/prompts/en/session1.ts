@@ -136,15 +136,16 @@ Do not change decisions that we already agreed on.
 
 Return ONLY one valid JSON object.
 
+Put the JSON inside ONE code block that starts with \`\`\`json and ends with \`\`\`, so I can press the code block's "Copy code" button and copy only the JSON.
+Write nothing outside the code block — no text before or after it.
+Inside the code block: plain JSON only — no Markdown, straight double quotes (") only (no “ ” or « »), no comments and no trailing commas.
+
 Do not include:
-- any explanation before the JSON;
-- any explanation after the JSON;
-- Markdown headings;
-- Markdown tables;
+- any explanation before or after the code block;
+- Markdown headings or tables;
 - bullet points outside the JSON;
 - comments;
-- code examples;
-- code fences (do not wrap the JSON in \`\`\`).
+- code examples.
 
 Use exactly this schema (the same keys and the same nesting):
 
@@ -177,7 +178,7 @@ Rules:
 - Every list must be a JSON array. Use double quotes. No trailing commas.
 - Do not write application code.
 
-Your entire response must be valid JSON that can be copied directly into another application.`;
+Your entire response must be this one code block containing valid JSON that can be copied directly into another application.`;
 }
 
 function designStyle(d: ProjectData): string {

@@ -106,12 +106,15 @@ export function ChooseIdea() {
     { value: CUSTOM_IDEA, label: m.abp.customIdea.title, description: m.abp.customIdea.description },
   ];
 
-  function addAudience(label: string) {
-    const parts = users
-      .split(/\s*[,،]\s*/)
-      .map((p) => p.trim())
-      .filter(Boolean);
-    if (!parts.includes(label)) set("ideaUsers", [...parts, label].join(m.abp.choose.usersSeparator));
+  const userParts = users
+    .split(/\s*[,،]\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  /** First click adds the audience to the text; a second click removes it again. */
+  function toggleAudience(label: string) {
+    const next = userParts.includes(label) ? userParts.filter((p) => p !== label) : [...userParts, label];
+    set("ideaUsers", next.join(m.abp.choose.usersSeparator));
   }
 
   return (
@@ -145,12 +148,12 @@ export function ChooseIdea() {
           <ul className="mt-2 flex flex-wrap gap-2">
             {AUDIENCE_PRESETS.map((a) => {
               const label = m.abp.audiences[a];
-              const on = users.includes(label);
+              const on = userParts.includes(label);
               return (
                 <li key={a}>
                   <button
                     type="button"
-                    onClick={() => addAudience(label)}
+                    onClick={() => toggleAudience(label)}
                     aria-pressed={on}
                     className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1 text-sm font-semibold ${on ? "border-navy bg-navy text-white" : "border-line bg-white hover:bg-sage-soft"}`}
                   >

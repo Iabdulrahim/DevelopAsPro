@@ -94,6 +94,24 @@ describe("idea import (strict JSON)", () => {
     assert.ok(!noFeatures.ok && noFeatures.issues.some((i) => i.code === "features"));
   });
 
+  test("Arabic answers copied with invisible direction marks inside a ```json block still import", () => {
+    const rlm = "‏";
+    const lrm = "‎";
+    const copied = `\`\`\`json\n${rlm}{${lrm}\n  "appName": "${rlm}بطل الواجبات${rlm}",${rlm}\n  "problem": "أنسى الواجبات",\n  "targetUsers": "طلاب صفي",\n  "solution": "قائمة واجبات",\n  "mainFeatures": ["${rlm}إضافة واجب${rlm}", "تحديد كمكتمل"],\n  "whyUseful": "لا شيء يُنسى"\n}${rlm}\n\`\`\``;
+    const r = importIdea(copied);
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.equal(r.ok && r.value.appName, "بطل الواجبات");
+  });
+
+  test("every 'answer as JSON' prompt asks for one ```json code block (copy button friendly)", async () => {
+    const { getPrompts } = await import("@/lib/prompts");
+    for (const locale of ["en", "ar"] as const)
+      for (const prompt of [getAbpPrompts(locale).A1B(), getAbpPrompts(locale).A1D(), getPrompts(locale).S1D()]) {
+        assert.ok(prompt.includes("```json"), `${locale}: asks for a json code block`);
+        assert.ok(prompt.includes("Copy code"), `${locale}: mentions the Copy code button`);
+      }
+  });
+
   test("both language prompts embed the same template with English keys", () => {
     for (const locale of ["en", "ar"] as const) {
       const p = getAbpPrompts(locale);
