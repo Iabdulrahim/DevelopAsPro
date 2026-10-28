@@ -169,6 +169,7 @@ Verified on the dev server against a Neon branch copy of production (`app-studio
 - [x] Workshop 2: design review, frontend basics, Codex frontend prompt, Codex package ZIP, checklist, improvement prompt
 - [x] Workshop 3: data identification prompt, schema builder (types, PK, required, validation incl. reserved words), relationships + SVG diagram, SQL + Codex prompt, checklist
 - [x] Workshop 4: data-flow explainer, API planner (CRUD suggestions, validation), backend + connect prompts, main feature, verification + feature status
+- [x] Workshop 4 API routes: ABP-4P ChatGPT prompt in 4.1 shows the routes as Markdown cards with the same labels as the 4.2 route card (no JSON); route card simplified (no "feature" field, no PATCH — saved PATCH reads as PUT), colour-coded methods (GET green, POST orange, PUT blue, DELETE red), choosing a table fills in the route; quiet "Need help?" link in 4.2 (emergency, for the teacher): ABP-4J JSON prompt + Auto-Fill creates all route cards
 - [x] Workshop 5: self-test, test & improve prompt, Vercel deployment + URL validation, editable ABP presentation (.pptx with approved designs, no QIIB branding), final submission
 - [x] Project Blueprint page + .md / .json / Codex package .zip (only approved designs included)
 - [x] Private design images: owner/admin only, type checked from bytes (SVG rejected), ≤ 3 MB

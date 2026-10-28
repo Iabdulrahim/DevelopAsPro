@@ -1,18 +1,74 @@
 "use client";
 
-import { API_LIMITS, API_METHODS, apiPlanIssues, crudSuggestions, describeApiIssue, newEndpoint, type AbpApiPlan, type AbpEndpoint, type ApiMethod } from "@/lib/abp/api-plan";
+import { useId, useState } from "react";
+import {
+  API_LIMITS,
+  API_METHODS,
+  apiPlanIssues,
+  crudSuggestions,
+  describeApiImportIssue,
+  describeApiIssue,
+  importApiPlan,
+  newEndpoint,
+  routeForTable,
+  type AbpApiPlan,
+  type AbpEndpoint,
+  type ApiMethod,
+} from "@/lib/abp/api-plan";
 import { abpChecklistItems } from "@/lib/abp/course";
 import { abpText, appFeatures, FEATURE_STATES, getApiPlan, getSchema, type FeatureStatus } from "@/lib/abp/data";
 import { Checklist } from "../Checklist";
 import { ChoiceGroup, TextArea, TextField } from "../FormField";
 import { AddButton, Item, replaceAt, removeAt } from "../FormBlocks";
 import { useI18n } from "../I18nProvider";
-import { AlertIcon, ArrowRightIcon, CheckCircleIcon, PlusIcon } from "../icons";
+import { AlertIcon, ArrowRightIcon, CheckCircleIcon, CheckIcon, PlusIcon } from "../icons";
 import { HowTo, InfoCard } from "../InfoCard";
 import { PromptCard } from "../PromptCard";
 import { Rich } from "../Rich";
 import { btn, card, input } from "../ui";
 import { useAbpStep } from "../steps/StepContext";
+import { JsonImport } from "./shared";
+
+/** One brand colour per HTTP method. Always shown together with the method name (never colour alone). */
+const METHOD_STYLE: Record<ApiMethod, { fill: string; dot: string }> = {
+  GET: { fill: "border-green bg-green text-navy", dot: "bg-green" },
+  POST: { fill: "border-orange bg-orange text-navy", dot: "bg-orange" },
+  PUT: { fill: "border-blue bg-blue text-white", dot: "bg-blue" },
+  DELETE: { fill: "border-danger bg-danger text-white", dot: "bg-danger" },
+};
+
+const isMethod = (v: string): v is ApiMethod => (API_METHODS as readonly string[]).includes(v);
+
+function MethodBadge({ method }: { method: ApiMethod }) {
+  return <code className={`inline-block rounded-control border px-2 py-0.5 font-mono text-xs font-bold ${METHOD_STYLE[method].fill}`}>{method}</code>;
+}
+
+/** The five methods as coloured buttons (a radio group). */
+function MethodPicker({ value, onChange, legend }: { value: ApiMethod; onChange: (m: ApiMethod) => void; legend: string }) {
+  const name = useId();
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-bold text-navy">{legend}</legend>
+      <div dir="ltr" className="flex flex-wrap gap-2">
+        {API_METHODS.map((mt) => {
+          const on = value === mt;
+          return (
+            <label
+              key={mt}
+              className={`flex min-h-10 cursor-pointer items-center gap-1.5 rounded-control border-2 px-3 py-1.5 font-mono text-sm font-bold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue ${
+                on ? METHOD_STYLE[mt].fill : "border-line bg-white text-navy hover:border-navy/30"
+              }`}
+            >
+              <input type="radio" name={name} value={mt} checked={on} onChange={() => onChange(mt)} className="sr-only" />
+              {on ? <CheckIcon className="size-4" /> : <span aria-hidden="true" className={`size-2.5 rounded-full ${METHOD_STYLE[mt].dot}`} />}
+              {mt}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 
 function FlowChips({ steps, label }: { steps: string[]; label: string }) {
   return (
@@ -29,7 +85,7 @@ function FlowChips({ steps, label }: { steps: string[]; label: string }) {
 
 // 4.1 -----------------------------------------------------------------------
 export function DataFlow() {
-  const { m } = useI18n();
+  const { m, abp } = useI18n();
   const { data } = useAbpStep();
   const t = m.abp.flowStep;
   const features = appFeatures(data);
@@ -66,27 +122,34 @@ export function DataFlow() {
         <dl className="grid gap-2 sm:grid-cols-2">
           {Object.entries(t.methods).map(([method, text]) => (
             <div key={method} className="flex items-baseline gap-3 rounded-control bg-sage-soft px-3 py-2">
-              <dt>
-                <code className="font-bold">{method}</code>
+              <dt dir="ltr" className="flex shrink-0 gap-1">
+                {method
+                  .split("/")
+                  .filter(isMethod)
+                  .map((mt) => (
+                    <MethodBadge key={mt} method={mt} />
+                  ))}
               </dt>
               <dd className="text-sm">{text}</dd>
             </div>
           ))}
         </dl>
       </section>
+      <PromptCard code="ABP-4P" title={t.promptTitle} description={t.promptDescription} prompt={abp.A4P(data)} tool="chatgpt" destination={t.destination} />
     </>
   );
 }
 
 // 4.2 -----------------------------------------------------------------------
 export function ApiPlanner() {
-  const { m } = useI18n();
+  const { m, abp } = useI18n();
+  const [help, setHelp] = useState(false);
   const { data, values, set } = useAbpStep();
   const t = m.abp.api;
   const plan = values.apiPlan && typeof values.apiPlan === "object" ? (values.apiPlan as AbpApiPlan) : { endpoints: [] };
   const endpoints = plan.endpoints ?? [];
   const schema = getSchema(data);
-  const features = appFeatures(data);
+  const tableName = (id: string) => schema?.tables.find((tb) => tb.id === id)?.name ?? "";
   const setEndpoints = (next: AbpEndpoint[]) => set("apiPlan", { endpoints: next.slice(0, API_LIMITS.max) });
   const issues = apiPlanIssues({ endpoints }, schema);
 
@@ -119,44 +182,62 @@ export function ApiPlanner() {
         ) : (
           <p className="text-sm text-navy-soft">{t.noTables}</p>
         )}
+        {/* Quiet emergency help (for the teacher): ChatGPT JSON → all route cards at once. */}
+        <div className="text-end">
+          <button type="button" className="text-xs text-blue underline-offset-4 hover:underline" aria-expanded={help} onClick={() => setHelp(!help)}>
+            {help ? t.help.close : t.help.link}
+          </button>
+        </div>
+        {help && (
+          <div className="space-y-3 border-t border-line pt-3">
+            <h3 className="font-bold">{t.help.title}</h3>
+            <p className="text-sm text-navy-soft">
+              <Rich text={t.help.intro} />
+            </p>
+            <PromptCard code="ABP-4J" title={t.help.promptTitle} description={t.help.promptDescription} prompt={abp.A4J(data)} tool="chatgpt" destination={t.help.destination} />
+            <JsonImport
+              title={t.help.importTitle}
+              intro={t.help.importIntro}
+              hasValue={endpoints.length > 0}
+              run={(raw) => importApiPlan(raw, schema)}
+              describe={(issue) => describeApiImportIssue(issue, m)}
+              summary={(v) => t.help.imported(v.endpoints.length)}
+              onImport={(v) => setEndpoints(v.endpoints)}
+            />
+          </div>
+        )}
       </section>
       <section className={`${card} space-y-3 p-4 sm:p-5`}>
         {endpoints.map((e, i) => {
           const setE = (patch: Partial<AbpEndpoint>) => setEndpoints(replaceAt(endpoints, i, { ...e, ...patch }));
+          // A route that is still empty or the table's suggestion follows the method/table; a route the student typed is kept.
+          const autoRoute = !e.route || e.route === "/api/" || (e.tableId !== "" && e.route === routeForTable(tableName(e.tableId), e.method));
+          const setMethod = (method: ApiMethod) => setE(autoRoute && e.tableId ? { method, route: routeForTable(tableName(e.tableId), method) } : { method });
+          const setTable = (tableId: string) => setE(autoRoute && tableId ? { tableId, route: routeForTable(tableName(tableId), e.method) } : { tableId });
           return (
-            <Item key={e.id} title={<span dir="ltr" className="ltr font-mono">{`${t.endpointN(i + 1)} · ${e.method} ${e.route}`}</span>} onRemove={() => setEndpoints(removeAt(endpoints, i))} removeLabel={t.remove}>
-              <div className="grid gap-3 sm:grid-cols-[9rem_1fr]">
-                <div>
-                  <label htmlFor={`${e.id}-m`} className="mb-1.5 block text-sm font-bold">
-                    {t.method}
-                  </label>
-                  <select id={`${e.id}-m`} dir="ltr" className={`${input} font-mono`} value={e.method} onChange={(ev) => setE({ method: ev.target.value as ApiMethod })}>
-                    {API_METHODS.map((mt) => (
-                      <option key={mt}>{mt}</option>
-                    ))}
-                  </select>
-                </div>
+            <Item
+              key={e.id}
+              title={
+                <span className="flex flex-wrap items-center gap-2">
+                  {t.endpointN(i + 1)}
+                  <span dir="ltr" className="flex items-center gap-2">
+                    <MethodBadge method={e.method} />
+                    <code className="font-mono text-sm">{e.route}</code>
+                  </span>
+                </span>
+              }
+              onRemove={() => setEndpoints(removeAt(endpoints, i))}
+              removeLabel={t.remove}
+            >
+              <MethodPicker legend={t.method} value={e.method} onChange={setMethod} />
+              <div className="grid gap-3 md:grid-cols-[1fr_14rem]">
                 <TextField label={t.route} hint={t.routeHint} required ltr value={e.route} onChange={(route) => setE({ route })} maxLength={API_LIMITS.route} placeholder="/api/…" />
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <div>
-                  <label htmlFor={`${e.id}-f`} className="mb-1.5 block text-sm font-bold">
-                    {t.feature}
-                  </label>
-                  <select id={`${e.id}-f`} dir="auto" className={input} value={features.includes(e.feature) ? e.feature : ""} onChange={(ev) => setE({ feature: ev.target.value })}>
-                    <option value="">{t.featureNone}</option>
-                    {features.map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
-                  </select>
-                </div>
                 <div>
                   <label htmlFor={`${e.id}-t`} className="mb-1.5 block text-sm font-bold">
                     {t.table}
                   </label>
-                  <select id={`${e.id}-t`} dir="ltr" className={`${input} font-mono`} value={e.tableId} onChange={(ev) => setE({ tableId: ev.target.value })}>
+                  <p className="mb-2 text-sm text-navy-soft">{t.tableHint}</p>
+                  <select id={`${e.id}-t`} dir="ltr" className={`${input} font-mono`} value={e.tableId} onChange={(ev) => setTable(ev.target.value)}>
                     <option value="">{t.noTable}</option>
                     {schema?.tables.map((tb) => (
                       <option key={tb.id} value={tb.id}>

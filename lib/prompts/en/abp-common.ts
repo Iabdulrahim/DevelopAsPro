@@ -138,7 +138,7 @@ export function apiContext(d: AbpData): string {
   return plan.endpoints
     .map((e) => {
       const table = schema?.tables.find((x) => x.id === e.tableId)?.name;
-      return `- ${e.method} ${e.route} — ${val(e.purpose)}${e.feature ? `\n  Feature: ${e.feature}` : ""}${e.inputs ? `\n  Input: ${e.inputs}` : ""}${e.outputs ? `\n  Output: ${e.outputs}` : ""}${table ? `\n  Table: ${table}` : ""}`;
+      return `- ${e.method} ${e.route} — ${val(e.purpose)}${table ? `\n  Table: ${table}` : ""}${e.inputs ? `\n  Input: ${e.inputs}` : ""}${e.outputs ? `\n  Output: ${e.outputs}` : ""}`;
     })
     .join("\n");
 }
@@ -198,7 +198,6 @@ export const BLUEPRINT_LABELS: BlueprintLabels = {
   relationship: (parent, child, fk) => `One ${parent} has many ${child} (${fk})`,
   sql: "Suggested SQL",
   endpoint: (method, route) => `${method} ${route}`,
-  feature: "Feature",
   inputs: "Inputs",
   outputs: "Output",
   tableLabel: "Table",

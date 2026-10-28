@@ -62,7 +62,7 @@ export type AbpBlueprint = {
     suggestedSql: string;
     checklistDone: string[];
   };
-  api: { endpoints: { feature: string; method: string; route: string; purpose: string; inputs: string; outputs: string; table: string }[] };
+  api: { endpoints: { method: string; route: string; purpose: string; inputs: string; outputs: string; table: string }[] };
   implementation: {
     mainFeature: string;
     featureStatus: { feature: string; status: string }[];
@@ -167,7 +167,7 @@ export function buildBlueprint(d: AbpData): AbpBlueprint {
       checklistDone: abpList(d, "dbChecklist"),
     },
     api: {
-      endpoints: api.endpoints.map((e) => ({ feature: e.feature, method: e.method, route: e.route, purpose: e.purpose, inputs: e.inputs, outputs: e.outputs, table: tableName(e.tableId) })),
+      endpoints: api.endpoints.map((e) => ({ method: e.method, route: e.route, purpose: e.purpose, inputs: e.inputs, outputs: e.outputs, table: tableName(e.tableId) })),
     },
     implementation: {
       mainFeature: core >= 1 ? (features[core - 1] ?? "") : "",
@@ -244,7 +244,6 @@ export type BlueprintLabels = {
   relationship: (parent: string, child: string, fk: string) => string;
   sql: string;
   endpoint: (method: string, route: string) => string;
-  feature: string;
   inputs: string;
   outputs: string;
   tableLabel: string;
@@ -324,7 +323,7 @@ export function renderBlueprintMarkdown(bp: AbpBlueprint, l: BlueprintLabels): s
     `## 11. ${s.api}\n` +
       (bp.api.endpoints.length
         ? bp.api.endpoints
-            .map((e) => `### ${l.endpoint(e.method, e.route)}\n${v(e.purpose)}\n- ${l.feature}: ${v(e.feature)}\n- ${l.inputs}: ${v(e.inputs)}\n- ${l.outputs}: ${v(e.outputs)}\n- ${l.tableLabel}: ${v(e.table)}`)
+            .map((e) => `### ${l.endpoint(e.method, e.route)}\n${v(e.purpose)}\n- ${l.tableLabel}: ${v(e.table)}\n- ${l.inputs}: ${v(e.inputs)}\n- ${l.outputs}: ${v(e.outputs)}`)
             .join("\n\n")
         : l.none),
   );

@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { inflateRawSync } from "node:zlib";
-import { apiPlanIssues, coerceApiPlan, crudSuggestions } from "@/lib/abp/api-plan";
+import { API_JSON_TEMPLATE, apiPlanIssues, coerceApiPlan, crudSuggestions, importApiPlan, routeForTable } from "@/lib/abp/api-plan";
 import { buildBlueprint, renderBlueprintMarkdown } from "@/lib/abp/blueprint";
 import { ABP_STEPS } from "@/lib/abp/course";
 import { sanitizeAbpPatch, type AbpData } from "@/lib/abp/data";
@@ -262,10 +262,65 @@ describe("API planner", () => {
   test("CRUD suggestions use the table and localized labels", () => {
     const table = fullProject().dbSchema!.tables[1];
     const en4 = crudSuggestions(table, en.abp.api.crud);
-    assert.deepEqual(en4.map((e) => `${e.method} ${e.route}`), ["GET /api/homework", "POST /api/homework", "PATCH /api/homework/[id]", "DELETE /api/homework/[id]"]);
+    assert.deepEqual(en4.map((e) => `${e.method} ${e.route}`), ["GET /api/homework", "POST /api/homework", "PUT /api/homework/[id]", "DELETE /api/homework/[id]"]);
     assert.ok(en4.every((e) => e.tableId === table.id));
     assert.deepEqual(apiPlanIssues({ endpoints: en4 }, fullProject().dbSchema!), []);
     assert.notEqual(crudSuggestions(table, ar.abp.api.crud)[0].purpose, en4[0].purpose);
+  });
+});
+
+describe("API route cards (ABP-4P)", () => {
+  test("ChatGPT shows cards with the same labels as Step 4.2, in both languages (no JSON)", () => {
+    for (const [locale, msgs] of [["en", en], ["ar", ar]] as const) {
+      const prompt = getAbpPrompts(locale).A4P(fullProject());
+      const l = msgs.abp.api;
+      for (const label of [l.method, l.route, l.table, l.purpose, l.inputs, l.outputs, l.endpointN(1)]) assert.ok(prompt.includes(`${label}`), `${locale} ${label}`);
+      assert.ok(prompt.includes("subjects, homework") && prompt.includes("🟢 GET") && prompt.includes("🔴 DELETE"), locale);
+      assert.ok(!prompt.includes("PATCH") && !/json/i.test(prompt), `${locale} no PATCH / JSON`);
+    }
+  });
+
+  test("PATCH is gone: saved PATCH routes become PUT; table suggestion route follows the method", () => {
+    assert.equal(coerceApiPlan({ endpoints: [{ method: "patch", route: "/api/x/[id]", purpose: "x" }] })!.endpoints[0].method, "PUT");
+    assert.equal(routeForTable("school_subjects", "GET"), "/api/school-subjects");
+    assert.equal(routeForTable("homework", "PUT"), "/api/homework/[id]");
+  });
+});
+
+describe("API emergency import (ABP-4J)", () => {
+  const schema = () => fullProject().dbSchema!;
+
+  test("ChatGPT's JSON creates the route cards: table names → table ids, methods/routes normalised", () => {
+    const answer = `Here you go:\n\`\`\`json\n${JSON.stringify({
+      endpoints: [
+        { method: "get", route: "/api/homework", table: "Homework", purpose: "List homework", inputs: "—", outputs: "homework[]" },
+        { method: "", route: "PATCH /api/homework/{id}", table: "homework", purpose: "Mark done", inputs: "{ done }", outputs: "the item" },
+        { method: "DELETE", route: "api/homework/:id", table: "unknown", purpose: "Delete", inputs: "id", outputs: "{ ok: true }" },
+      ],
+    })}\n\`\`\``;
+    const res = importApiPlan(answer, schema());
+    assert.ok(res.ok);
+    assert.deepEqual(res.value.endpoints.map((e) => `${e.method} ${e.route}`), ["GET /api/homework", "PUT /api/homework/[id]", "DELETE /api/homework/[id]"]);
+    assert.deepEqual(res.value.endpoints.map((e) => e.tableId), ["tb-hw", "tb-hw", ""]);
+    assert.equal(new Set(res.value.endpoints.map((e) => e.id)).size, 3);
+  });
+
+  test("a failed import explains why and never returns a plan", () => {
+    assert.equal((importApiPlan("", schema()) as { stage: string }).stage, "empty");
+    assert.equal((importApiPlan("no json here", schema()) as { stage: string }).stage, "extract");
+    const bad = importApiPlan(JSON.stringify({ endpoints: [{ method: "GET", route: "/tasks", purpose: "" }] }), schema());
+    assert.ok(!bad.ok && bad.stage === "validate");
+    assert.deepEqual(bad.issues.map((i) => i.code), ["route", "purpose"]);
+    const many = importApiPlan(JSON.stringify({ endpoints: Array.from({ length: 13 }, (_, i) => ({ method: "GET", route: `/api/x${i}`, purpose: "x" })) }), schema());
+    assert.ok(!many.ok && many.issues[0].code === "count");
+  });
+
+  test("both ABP-4J prompts embed the JSON template, the table names and no PATCH", () => {
+    assert.deepEqual(Object.keys(JSON.parse(API_JSON_TEMPLATE).endpoints[0]), ["method", "route", "table", "purpose", "inputs", "outputs"]);
+    for (const locale of ["en", "ar"] as const) {
+      const prompt = getAbpPrompts(locale).A4J(fullProject());
+      assert.ok(prompt.includes(API_JSON_TEMPLATE) && prompt.includes("subjects, homework") && !prompt.includes("PATCH"), locale);
+    }
   });
 });
 
@@ -320,7 +375,7 @@ describe("Project Blueprint", () => {
 });
 
 describe("ABP prompts", () => {
-  const names = ["A1A", "A1C", "A2A", "A2B", "A3A", "A3B", "A4A", "A4B", "A4C", "A5A", "A5B", "A5C", "blueprint"] as const;
+  const names = ["A1A", "A1C", "A2A", "A2B", "A3A", "A3B", "A4P", "A4J", "A4A", "A4B", "A4C", "A5A", "A5B", "A5C", "blueprint"] as const;
 
   test("every prompt works for a full project and for an empty one, in both languages", () => {
     for (const locale of ["en", "ar"] as const) {

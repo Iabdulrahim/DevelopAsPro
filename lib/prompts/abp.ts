@@ -33,6 +33,10 @@ export type AbpPromptSet = {
   A2B: P;
   A3A: P;
   A3B: P;
+  /** ChatGPT: the API routes as strict JSON (imported into Step 4.2). */
+  A4P: P;
+  /** ChatGPT (emergency help in Step 4.2): the API routes as strict JSON for the import. */
+  A4J: P;
   A4A: P;
   A4B: P;
   A4C: P;
@@ -59,6 +63,8 @@ const ABP_PROMPTS: Record<Locale, AbpPromptSet> = {
     A2B: en2.promptA2B,
     A3A: en3.promptA3A,
     A3B: en3.promptA3B,
+    A4P: en4.promptA4P,
+    A4J: en4.promptA4J,
     A4A: en4.promptA4A,
     A4B: en4.promptA4B,
     A4C: en4.promptA4C,
@@ -80,6 +86,8 @@ const ABP_PROMPTS: Record<Locale, AbpPromptSet> = {
     A2B: ar2.promptA2B,
     A3A: ar3.promptA3A,
     A3B: ar3.promptA3B,
+    A4P: ar4.promptA4P,
+    A4J: ar4.promptA4J,
     A4A: ar4.promptA4A,
     A4B: ar4.promptA4B,
     A4C: ar4.promptA4C,

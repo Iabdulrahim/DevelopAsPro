@@ -417,7 +417,7 @@ Five 2-hour workshops (`lib/abp/course.ts`); philosophy THINK → PLAN → DESIG
 | 1 From Idea to App Design (**App Builder**) | 1.1 `abp-idea-choose` · 1.2 `abp-idea-refine` · 1.3 `abp-pages` · 1.4 `abp-layouts` · 1.5 `abp-theme` · 1.6 `abp-design-prompts` · 1.7 `abp-design-upload` | category/idea/users, `idea` (strict JSON), `pagePlan` 1–3 pages (strict JSON), `pageLayouts`, `appTheme`, design images + approvals |
 | 2 Build Your App Interface | 2.1 review · 2.2 prepare · 2.3 Codex prompt + package · 2.4 checklist · 2.5 improve | checklists, differences, notes |
 | 3 Design and Connect Your Database | 3.1 data · 3.2 schema builder · 3.3 relationships + diagram · 3.4 SQL + Codex · 3.5 checklist | `dbSchema` (tables, fields, one-to-many relations) |
-| 4 Make Your App Work | 4.1 data flow · 4.2 API planner · 4.3 backend prompts · 4.4 main feature · 4.5 verify | `apiPlan`, core feature, feature status, remaining issues |
+| 4 Make Your App Work | 4.1 data flow + ABP-4P (ChatGPT shows route cards) · 4.2 API planner (card: method GET/POST/PUT/DELETE · route · table · purpose · inputs · outputs) · 4.3 backend prompts · 4.4 main feature · 4.5 verify | `apiPlan`, core feature, feature status, remaining issues |
 | 5 Finish and Launch Your App | 5.1 self-test · 5.2 test & improve · 5.3 deploy · 5.4 presentation · 5.5 submit | test notes, `liveUrl`, ABP `.pptx`, submission |
 
 - **Data model**: `lib/abp/data.ts` (`ABP_FIELD_SPECS`, `AbpData`, `sanitizeAbpPatch`). Structured

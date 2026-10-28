@@ -93,6 +93,9 @@ presentation, and a submission. Admins create accounts and manage enrollments at
   (`PLAN_JSON_TEMPLATE` is embedded in both S1-D prompts — never hand-copy the schema into a prompt).
   ABP: idea `lib/abp/idea.ts` (`IDEA_JSON_TEMPLATE`, ABP-1B), pages `lib/abp/pages.ts`
   (`PAGES_JSON_TEMPLATE`, ABP-1D). Shared extraction helpers: `lib/json-import.ts`.
+  (ABP-4P in step 4.1 is NOT an import: ChatGPT shows route cards in Markdown with the step 4.2 card labels,
+  and the student adds them to the route cards by hand. Emergency help: a quiet "Need help?" link in step 4.2 opens
+  ABP-4J, which returns the routes as strict JSON (`API_JSON_TEMPLATE` in `lib/abp/api-plan.ts`) for `importApiPlan`.)
 - Import atomically: extract → parse → validate → normalise → only then update form state. A failed
   import must show a specific, friendly error, keep the pasted text, and never change existing data.
 - Any change to an import schema must be run against `npm test` and every downstream step that reads

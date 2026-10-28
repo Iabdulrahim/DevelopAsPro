@@ -143,7 +143,7 @@ export function apiContext(d: AbpData): string {
   return plan.endpoints
     .map((e) => {
       const table = schema?.tables.find((x) => x.id === e.tableId)?.name;
-      return `- ${e.method} ${e.route} — ${val(e.purpose)}${e.feature ? `\n  الخاصية: ${e.feature}` : ""}${e.inputs ? `\n  المدخلات: ${e.inputs}` : ""}${e.outputs ? `\n  المخرجات: ${e.outputs}` : ""}${table ? `\n  الجدول: ${table}` : ""}`;
+      return `- ${e.method} ${e.route} — ${val(e.purpose)}${table ? `\n  الجدول: ${table}` : ""}${e.inputs ? `\n  المدخلات: ${e.inputs}` : ""}${e.outputs ? `\n  المخرجات: ${e.outputs}` : ""}`;
     })
     .join("\n");
 }
@@ -203,7 +203,6 @@ export const BLUEPRINT_LABELS: BlueprintLabels = {
   relationship: (parent, child, fk) => `سجل واحد في ${parent} يرتبط بعدة سجلات في ${child} (${fk})`,
   sql: "SQL المقترح",
   endpoint: (method, route) => `${method} ${route}`,
-  feature: "الخاصية",
   inputs: "المدخلات",
   outputs: "المخرجات",
   tableLabel: "الجدول",
